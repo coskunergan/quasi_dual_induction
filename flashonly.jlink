@@ -1,0 +1,9 @@
+device AT32F421K8T7
+r
+#erase
+loadfile Output\Project.hex
+r
+st
+hwinfo
+g
+q
