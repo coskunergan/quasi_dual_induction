@@ -27,10 +27,10 @@ set(SRC_FILES
 		"src/at32f421_int.c"
 		"src/at32f421_board.c"
 		"libraries/drivers/src"
-		"libraries/cmsis/cm4/device_support/system_at32f421.c
+		"libraries/cmsis/cm4/device_support/system_at32f421.c"
 		"middlewares/freertos/source"
 		"middlewares/freertos/source/portable/memmang/heap_4.c"
-		"middlewares/freertos/source/portable/GCC/ARM_CM3
+		"middlewares/freertos/source/portable/GCC/ARM_CM3/port.c"
         )
 
 # Build the executable based on the source files
