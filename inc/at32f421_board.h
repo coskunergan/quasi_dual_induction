@@ -131,6 +131,7 @@ void delay_sec(uint16_t sec);
 
 /* printf uart init function */
 void uart_print_init(uint32_t baudrate);
+int _write(int fd, char *pbuffer, int size);
 
 /**
   * @}

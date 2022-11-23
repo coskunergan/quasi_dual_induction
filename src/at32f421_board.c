@@ -49,6 +49,7 @@ static __IO uint32_t fac_us;
 static __IO uint32_t fac_ms;
 
 /* support printf function, usemicrolib is unnecessary */
+#if !defined (__GNUC__) 
 #if (__ARMCC_VERSION > 6000000)
   __asm (".global __use_no_semihosting\n\t");
   void _sys_exit(int x)
@@ -80,9 +81,11 @@ static __IO uint32_t fac_ms;
   }
  #endif
 #endif
+#endif
 
 #if defined (__GNUC__) && !defined (__clang__)
-  #define PUTCHAR_PROTOTYPE int __io_putchar(int ch)
+  extern int __io_putchar(int ch);
+  #define PUTCHAR_PROTOTYPE int __io_putchar(int ch) 
 #else
   #define PUTCHAR_PROTOTYPE int fputc(int ch, FILE *f)
 #endif

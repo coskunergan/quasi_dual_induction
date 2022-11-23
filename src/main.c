@@ -107,7 +107,7 @@ void led2_task_function(void *pvParameters)
   while(1)
   {
     at32_led_toggle(LED2);
-    vTaskDelay(1000);
+    vTaskDelay(200);
   }
 }
 
@@ -117,7 +117,7 @@ void led3_task_function(void *pvParameters)
   while(1)
   {
     at32_led_toggle(LED3);
-    vTaskDelay(500);
+    vTaskDelay(100);
   }
 }
 
