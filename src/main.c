@@ -51,74 +51,81 @@ void led3_task_function(void *pvParameters);
   */
 int main(void)
 {
-  nvic_priority_group_config(NVIC_PRIORITY_GROUP_4);
+    for(volatile uint32_t t = 0; t < 500000; t++) //~1sec
+    {
+        __asm volatile("nop");
+    }
 
-  system_clock_config();
+    nvic_priority_group_config(NVIC_PRIORITY_GROUP_4);
 
-  /* init led2 and led3 */
-  at32_led_init(LED2);
-  at32_led_init(LED3);
+    system_clock_config();
 
-  /* init usart1 */
-  uart_print_init(115200);
+    /* init led2 and led3 */
+    at32_led_init(LED2);
+    at32_led_init(LED3);
 
-  /* enter critical */
-  taskENTER_CRITICAL();
+    /* init usart1 */
+    uart_print_init(115200);
 
-  /* create led2 task */
-  if(xTaskCreate((TaskFunction_t )led2_task_function,
-                 (const char*    )"LED2_task",
-                 (uint16_t       )512,
-                 (void*          )NULL,
-                 (UBaseType_t    )2,
-                 (TaskHandle_t*  )&led2_handler) != pdPASS)
-  {
-    printf("LED2 task could not be created as there was insufficient heap memory remaining.\r\n");
-  }
-  else
-  {
-    printf("LED2 task was created successfully.\r\n");
-  }
-  /* create led3 task */
-  if(xTaskCreate((TaskFunction_t )led3_task_function,
-                 (const char*    )"LED3_task",
-                 (uint16_t       )512,
-                 (void*          )NULL,
-                 (UBaseType_t    )2,
-                 (TaskHandle_t*  )&led3_handler) != pdPASS)
-  {
-    printf("LED3 task could not be created as there was insufficient heap memory remaining.\r\n");
-  }
-  else
-  {
-    printf("LED3 task was created successfully.\r\n");
-  }
+    /* enter critical */
+    taskENTER_CRITICAL();
 
-  /* exit critical */
-  taskEXIT_CRITICAL();
+    /* create led2 task */
+    if(xTaskCreate((TaskFunction_t)led2_task_function,
+                   (const char *)"LED2_task",
+                   (uint16_t)512,
+                   (void *)NULL,
+                   (UBaseType_t)2,
+                   (TaskHandle_t *)&led2_handler) != pdPASS)
+    {
+        printf("LED2 task could not be created as there was insufficient heap memory remaining.\r\n");
+    }
+    else
+    {
+        printf("LED2 task was created successfully.\r\n");
+    }
+    /* create led3 task */
+    if(xTaskCreate((TaskFunction_t)led3_task_function,
+                   (const char *)"LED3_task",
+                   (uint16_t)512,
+                   (void *)NULL,
+                   (UBaseType_t)2,
+                   (TaskHandle_t *)&led3_handler) != pdPASS)
+    {
+        printf("LED3 task could not be created as there was insufficient heap memory remaining.\r\n");
+    }
+    else
+    {
+        printf("LED3 task was created successfully.\r\n");
+    }
 
-  /* start scheduler */
-  vTaskStartScheduler();
+    /* exit critical */
+    taskEXIT_CRITICAL();
+
+    /* start scheduler */
+    vTaskStartScheduler();
 }
 
 /* led2 task function */
 void led2_task_function(void *pvParameters)
 {
-  while(1)
-  {
-    at32_led_toggle(LED2);
-    vTaskDelay(200);
-  }
+    while(1)
+    {
+        at32_led_toggle(LED2);
+        vTaskDelay(750);
+        printf("LEd_2 Task.\r\n");
+    }
 }
 
 /* led3 task function */
 void led3_task_function(void *pvParameters)
 {
-  while(1)
-  {
-    at32_led_toggle(LED3);
-    vTaskDelay(100);
-  }
+    while(1)
+    {
+        at32_led_toggle(LED3);
+        vTaskDelay(500);
+        printf("LEd_1 Task.\r\n");
+    }
 }
 
 /**

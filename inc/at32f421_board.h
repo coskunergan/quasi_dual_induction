@@ -60,9 +60,9 @@ extern "C" {
 /******************** define led ********************/
 typedef enum
 {
-  LED2                                   = 0,
-  LED3                                   = 1,
-  LED4                                   = 2
+    LED2                                   = 0,
+    LED3                                   = 1,
+    LED4                                   = 2
 } led_type;
 
 #define LED_NUM                          3
@@ -82,19 +82,19 @@ typedef enum
 #endif
 
 /**************** define print uart ******************/
-#define PRINT_UART                       USART1
-#define PRINT_UART_CRM_CLK               CRM_USART1_PERIPH_CLOCK
-#define PRINT_UART_TX_PIN                GPIO_PINS_9
+#define PRINT_UART                       USART2
+#define PRINT_UART_CRM_CLK               CRM_USART2_PERIPH_CLOCK
+#define PRINT_UART_TX_PIN                GPIO_PINS_14
 #define PRINT_UART_TX_GPIO               GPIOA
 #define PRINT_UART_TX_GPIO_CRM_CLK       CRM_GPIOA_PERIPH_CLOCK
-#define PRINT_UART_TX_PIN_SOURCE         GPIO_PINS_SOURCE9
+#define PRINT_UART_TX_PIN_SOURCE         GPIO_PINS_SOURCE14
 #define PRINT_UART_TX_PIN_MUX_NUM        GPIO_MUX_1
 
 /******************* define button *******************/
 typedef enum
 {
-  USER_BUTTON                            = 0,
-  NO_BUTTON                              = 1
+    USER_BUTTON                            = 0,
+    NO_BUTTON                              = 1
 } button_type;
 
 #define USER_BUTTON_PIN                  GPIO_PINS_2

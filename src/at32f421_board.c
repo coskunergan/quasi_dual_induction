@@ -49,45 +49,45 @@ static __IO uint32_t fac_us;
 static __IO uint32_t fac_ms;
 
 /* support printf function, usemicrolib is unnecessary */
-#if !defined (__GNUC__) 
+#if !defined (__GNUC__)
 #if (__ARMCC_VERSION > 6000000)
-  __asm (".global __use_no_semihosting\n\t");
-  void _sys_exit(int x)
-  {
+__asm(".global __use_no_semihosting\n\t");
+void _sys_exit(int x)
+{
     x = x;
-  }
-  /* __use_no_semihosting was requested, but _ttywrch was */
-  void _ttywrch(int ch)
-  {
+}
+/* __use_no_semihosting was requested, but _ttywrch was */
+void _ttywrch(int ch)
+{
     ch = ch;
-  }
-  FILE __stdout;
+}
+FILE __stdout;
 #else
- #ifdef __CC_ARM
-  #pragma import(__use_no_semihosting)
-  struct __FILE
-  {
+#ifdef __CC_ARM
+#pragma import(__use_no_semihosting)
+struct __FILE
+{
     int handle;
-  };
-  FILE __stdout;
-  void _sys_exit(int x)
-  {
+};
+FILE __stdout;
+void _sys_exit(int x)
+{
     x = x;
-  }
-  /* __use_no_semihosting was requested, but _ttywrch was */
-  void _ttywrch(int ch)
-  {
+}
+/* __use_no_semihosting was requested, but _ttywrch was */
+void _ttywrch(int ch)
+{
     ch = ch;
-  }
- #endif
+}
+#endif
 #endif
 #endif
 
 #if defined (__GNUC__) && !defined (__clang__)
-  extern int __io_putchar(int ch);
-  #define PUTCHAR_PROTOTYPE int __io_putchar(int ch) 
+extern int __io_putchar(int ch);
+#define PUTCHAR_PROTOTYPE int __io_putchar(int ch)
 #else
-  #define PUTCHAR_PROTOTYPE int fputc(int ch, FILE *f)
+#define PUTCHAR_PROTOTYPE int fputc(int ch, FILE *f)
 #endif
 
 /**
@@ -97,20 +97,20 @@ static __IO uint32_t fac_ms;
   */
 PUTCHAR_PROTOTYPE
 {
-  while(usart_flag_get(PRINT_UART, USART_TDBE_FLAG) == RESET);
-  usart_data_transmit(PRINT_UART, ch);
-  return ch;
+    while(usart_flag_get(PRINT_UART, USART_TDBE_FLAG) == RESET);
+    usart_data_transmit(PRINT_UART, ch);
+    return ch;
 }
 
 #if defined (__GNUC__) && !defined (__clang__)
 int _write(int fd, char *pbuffer, int size)
 {
-  for(int i = 0; i < size; i ++)
-  {
-    __io_putchar(*pbuffer++);
-  }
+    for(int i = 0; i < size; i ++)
+    {
+        __io_putchar(*pbuffer++);
+    }
 
-  return size;
+    return size;
 }
 #endif
 
@@ -121,32 +121,32 @@ int _write(int fd, char *pbuffer, int size)
   */
 void uart_print_init(uint32_t baudrate)
 {
-  gpio_init_type gpio_init_struct;
+    gpio_init_type gpio_init_struct;
 
 #if defined (__GNUC__) && !defined (__clang__)
-  setvbuf(stdout, NULL, _IONBF, 0);
+    setvbuf(stdout, NULL, _IONBF, 0);
 #endif
 
-  /* enable the uart and gpio clock */
-  crm_periph_clock_enable(PRINT_UART_CRM_CLK, TRUE);
-  crm_periph_clock_enable(PRINT_UART_TX_GPIO_CRM_CLK, TRUE);
+    /* enable the uart and gpio clock */
+    crm_periph_clock_enable(PRINT_UART_CRM_CLK, TRUE);
+    crm_periph_clock_enable(PRINT_UART_TX_GPIO_CRM_CLK, TRUE);
 
-  gpio_default_para_init(&gpio_init_struct);
+    gpio_default_para_init(&gpio_init_struct);
 
-  /* configure the uart tx pin */
-  gpio_init_struct.gpio_drive_strength = GPIO_DRIVE_STRENGTH_STRONGER;
-  gpio_init_struct.gpio_out_type  = GPIO_OUTPUT_PUSH_PULL;
-  gpio_init_struct.gpio_mode = GPIO_MODE_MUX;
-  gpio_init_struct.gpio_pins = PRINT_UART_TX_PIN;
-  gpio_init_struct.gpio_pull = GPIO_PULL_NONE;
-  gpio_init(PRINT_UART_TX_GPIO, &gpio_init_struct);
+    /* configure the uart tx pin */
+    gpio_init_struct.gpio_drive_strength = GPIO_DRIVE_STRENGTH_STRONGER;
+    gpio_init_struct.gpio_out_type  = GPIO_OUTPUT_PUSH_PULL;
+    gpio_init_struct.gpio_mode = GPIO_MODE_MUX;
+    gpio_init_struct.gpio_pins = PRINT_UART_TX_PIN;
+    gpio_init_struct.gpio_pull = GPIO_PULL_NONE;
+    gpio_init(PRINT_UART_TX_GPIO, &gpio_init_struct);
 
-  gpio_pin_mux_config(PRINT_UART_TX_GPIO, PRINT_UART_TX_PIN_SOURCE, PRINT_UART_TX_PIN_MUX_NUM);
+    gpio_pin_mux_config(PRINT_UART_TX_GPIO, PRINT_UART_TX_PIN_SOURCE, PRINT_UART_TX_PIN_MUX_NUM);
 
-  /* configure uart param */
-  usart_init(PRINT_UART, baudrate, USART_DATA_8BITS, USART_STOP_1_BIT);
-  usart_transmitter_enable(PRINT_UART, TRUE);
-  usart_enable(PRINT_UART, TRUE);
+    /* configure uart param */
+    usart_init(PRINT_UART, baudrate, USART_DATA_8BITS, USART_STOP_1_BIT);
+    usart_transmitter_enable(PRINT_UART, TRUE);
+    usart_enable(PRINT_UART, TRUE);
 }
 
 /**
@@ -156,19 +156,19 @@ void uart_print_init(uint32_t baudrate)
   */
 void at32_board_init()
 {
-  /* initialize delay function */
-  delay_init();
+    /* initialize delay function */
+    delay_init();
 
-  /* configure led in at_start_board */
-  at32_led_init(LED2);
-  at32_led_init(LED3);
-  at32_led_init(LED4);
-  at32_led_off(LED2);
-  at32_led_off(LED3);
-  at32_led_off(LED4);
+    /* configure led in at_start_board */
+    at32_led_init(LED2);
+    at32_led_init(LED3);
+    at32_led_init(LED4);
+    at32_led_off(LED2);
+    at32_led_off(LED3);
+    at32_led_off(LED4);
 
-  /* configure button in at_start board */
-  at32_button_init();
+    /* configure button in at_start board */
+    at32_button_init();
 }
 
 /**
@@ -178,21 +178,21 @@ void at32_board_init()
   */
 void at32_button_init(void)
 {
-  gpio_init_type gpio_init_struct;
+    gpio_init_type gpio_init_struct;
 
-  /* enable the button clock */
-  crm_periph_clock_enable(USER_BUTTON_CRM_CLK, TRUE);
+    /* enable the button clock */
+    crm_periph_clock_enable(USER_BUTTON_CRM_CLK, TRUE);
 
-  /* set default parameter */
-  gpio_default_para_init(&gpio_init_struct);
+    /* set default parameter */
+    gpio_default_para_init(&gpio_init_struct);
 
-  /* configure button pin as input with pull-up/pull-down */
-  gpio_init_struct.gpio_drive_strength = GPIO_DRIVE_STRENGTH_STRONGER;
-  gpio_init_struct.gpio_out_type  = GPIO_OUTPUT_PUSH_PULL;
-  gpio_init_struct.gpio_mode = GPIO_MODE_INPUT;
-  gpio_init_struct.gpio_pins = USER_BUTTON_PIN;
-  gpio_init_struct.gpio_pull = GPIO_PULL_DOWN;
-  gpio_init(USER_BUTTON_PORT, &gpio_init_struct);
+    /* configure button pin as input with pull-up/pull-down */
+    gpio_init_struct.gpio_drive_strength = GPIO_DRIVE_STRENGTH_STRONGER;
+    gpio_init_struct.gpio_out_type  = GPIO_OUTPUT_PUSH_PULL;
+    gpio_init_struct.gpio_mode = GPIO_MODE_INPUT;
+    gpio_init_struct.gpio_pins = USER_BUTTON_PIN;
+    gpio_init_struct.gpio_pull = GPIO_PULL_DOWN;
+    gpio_init(USER_BUTTON_PORT, &gpio_init_struct);
 }
 
 /**
@@ -202,7 +202,7 @@ void at32_button_init(void)
   */
 uint8_t at32_button_state(void)
 {
-  return gpio_input_data_bit_read(USER_BUTTON_PORT, USER_BUTTON_PIN);
+    return gpio_input_data_bit_read(USER_BUTTON_PORT, USER_BUTTON_PIN);
 }
 
 /**
@@ -212,21 +212,23 @@ uint8_t at32_button_state(void)
   */
 button_type at32_button_press()
 {
-  static uint8_t pressed = 1;
-  /* get button state in at_start board */
-  if((pressed == 1) && (at32_button_state() != RESET))
-  {
-    /* debounce */
-    pressed = 0;
-    delay_ms(10);
-    if(at32_button_state() != RESET)
-      return USER_BUTTON;
-  }
-  else if(at32_button_state() == RESET)
-  {
-    pressed = 1;
-  }
-  return NO_BUTTON;
+    static uint8_t pressed = 1;
+    /* get button state in at_start board */
+    if((pressed == 1) && (at32_button_state() != RESET))
+    {
+        /* debounce */
+        pressed = 0;
+        delay_ms(10);
+        if(at32_button_state() != RESET)
+        {
+            return USER_BUTTON;
+        }
+    }
+    else if(at32_button_state() == RESET)
+    {
+        pressed = 1;
+    }
+    return NO_BUTTON;
 }
 
 /**
@@ -236,21 +238,21 @@ button_type at32_button_press()
   */
 void at32_led_init(led_type led)
 {
-  gpio_init_type gpio_init_struct;
+    gpio_init_type gpio_init_struct;
 
-  /* enable the led clock */
-  crm_periph_clock_enable(led_gpio_crm_clk[led], TRUE);
+    /* enable the led clock */
+    crm_periph_clock_enable(led_gpio_crm_clk[led], TRUE);
 
-  /* set default parameter */
-  gpio_default_para_init(&gpio_init_struct);
+    /* set default parameter */
+    gpio_default_para_init(&gpio_init_struct);
 
-  /* configure the led gpio */
-  gpio_init_struct.gpio_drive_strength = GPIO_DRIVE_STRENGTH_STRONGER;
-  gpio_init_struct.gpio_out_type  = GPIO_OUTPUT_PUSH_PULL;
-  gpio_init_struct.gpio_mode = GPIO_MODE_OUTPUT;
-  gpio_init_struct.gpio_pins = led_gpio_pin[led];
-  gpio_init_struct.gpio_pull = GPIO_PULL_NONE;
-  gpio_init(led_gpio_port[led], &gpio_init_struct);
+    /* configure the led gpio */
+    gpio_init_struct.gpio_drive_strength = GPIO_DRIVE_STRENGTH_STRONGER;
+    gpio_init_struct.gpio_out_type  = GPIO_OUTPUT_PUSH_PULL;
+    gpio_init_struct.gpio_mode = GPIO_MODE_OUTPUT;
+    gpio_init_struct.gpio_pins = led_gpio_pin[led];
+    gpio_init_struct.gpio_pull = GPIO_PULL_NONE;
+    gpio_init(led_gpio_port[led], &gpio_init_struct);
 }
 
 /**
@@ -264,10 +266,14 @@ void at32_led_init(led_type led)
   */
 void at32_led_on(led_type led)
 {
-  if(led > (LED_NUM - 1))
-    return;
-  if(led_gpio_pin[led])
-    led_gpio_port[led]->clr = led_gpio_pin[led];
+    if(led > (LED_NUM - 1))
+    {
+        return;
+    }
+    if(led_gpio_pin[led])
+    {
+        led_gpio_port[led]->clr = led_gpio_pin[led];
+    }
 }
 
 /**
@@ -281,10 +287,14 @@ void at32_led_on(led_type led)
   */
 void at32_led_off(led_type led)
 {
-  if(led > (LED_NUM - 1))
-    return;
-  if(led_gpio_pin[led])
-    led_gpio_port[led]->scr = led_gpio_pin[led];
+    if(led > (LED_NUM - 1))
+    {
+        return;
+    }
+    if(led_gpio_pin[led])
+    {
+        led_gpio_port[led]->scr = led_gpio_pin[led];
+    }
 }
 
 /**
@@ -298,10 +308,14 @@ void at32_led_off(led_type led)
   */
 void at32_led_toggle(led_type led)
 {
-  if(led > (LED_NUM - 1))
-    return;
-  if(led_gpio_pin[led])
-    led_gpio_port[led]->odt ^= led_gpio_pin[led];
+    if(led > (LED_NUM - 1))
+    {
+        return;
+    }
+    if(led_gpio_pin[led])
+    {
+        led_gpio_port[led]->odt ^= led_gpio_pin[led];
+    }
 }
 
 /**
@@ -311,10 +325,10 @@ void at32_led_toggle(led_type led)
   */
 void delay_init()
 {
-  /* configure systick */
-  systick_clock_source_config(SYSTICK_CLOCK_SOURCE_AHBCLK_NODIV);
-  fac_us = system_core_clock / (1000000U);
-  fac_ms = fac_us * (1000U);
+    /* configure systick */
+    systick_clock_source_config(SYSTICK_CLOCK_SOURCE_AHBCLK_NODIV);
+    fac_us = system_core_clock / (1000000U);
+    fac_ms = fac_us * (1000U);
 }
 
 /**
@@ -324,17 +338,18 @@ void delay_init()
   */
 void delay_us(uint32_t nus)
 {
-  uint32_t temp = 0;
-  SysTick->LOAD = (uint32_t)(nus * fac_us);
-  SysTick->VAL = 0x00;
-  SysTick->CTRL |= SysTick_CTRL_ENABLE_Msk ;
-  do
-  {
-    temp = SysTick->CTRL;
-  }while((temp & 0x01) && !(temp & (1 << 16)));
+    uint32_t temp = 0;
+    SysTick->LOAD = (uint32_t)(nus * fac_us);
+    SysTick->VAL = 0x00;
+    SysTick->CTRL |= SysTick_CTRL_ENABLE_Msk ;
+    do
+    {
+        temp = SysTick->CTRL;
+    }
+    while((temp & 0x01) && !(temp & (1 << 16)));
 
-  SysTick->CTRL &= ~SysTick_CTRL_ENABLE_Msk;
-  SysTick->VAL = 0x00;
+    SysTick->CTRL &= ~SysTick_CTRL_ENABLE_Msk;
+    SysTick->VAL = 0x00;
 }
 
 /**
@@ -344,29 +359,30 @@ void delay_us(uint32_t nus)
   */
 void delay_ms(uint16_t nms)
 {
-  uint32_t temp = 0;
-  while(nms)
-  {
-    if(nms > STEP_DELAY_MS)
+    uint32_t temp = 0;
+    while(nms)
     {
-      SysTick->LOAD = (uint32_t)(STEP_DELAY_MS * fac_ms);
-      nms -= STEP_DELAY_MS;
-    }
-    else
-    {
-      SysTick->LOAD = (uint32_t)(nms * fac_ms);
-      nms = 0;
-    }
-    SysTick->VAL = 0x00;
-    SysTick->CTRL |= SysTick_CTRL_ENABLE_Msk;
-    do
-    {
-      temp = SysTick->CTRL;
-    }while((temp & 0x01) && !(temp & (1 << 16)));
+        if(nms > STEP_DELAY_MS)
+        {
+            SysTick->LOAD = (uint32_t)(STEP_DELAY_MS * fac_ms);
+            nms -= STEP_DELAY_MS;
+        }
+        else
+        {
+            SysTick->LOAD = (uint32_t)(nms * fac_ms);
+            nms = 0;
+        }
+        SysTick->VAL = 0x00;
+        SysTick->CTRL |= SysTick_CTRL_ENABLE_Msk;
+        do
+        {
+            temp = SysTick->CTRL;
+        }
+        while((temp & 0x01) && !(temp & (1 << 16)));
 
-    SysTick->CTRL &= ~SysTick_CTRL_ENABLE_Msk;
-    SysTick->VAL = 0x00;
-  }
+        SysTick->CTRL &= ~SysTick_CTRL_ENABLE_Msk;
+        SysTick->VAL = 0x00;
+    }
 }
 
 /**
@@ -376,12 +392,12 @@ void delay_ms(uint16_t nms)
   */
 void delay_sec(uint16_t sec)
 {
-  uint16_t index;
-  for(index = 0; index < sec; index++)
-  {
-    delay_ms(500);
-    delay_ms(500);
-  }
+    uint16_t index;
+    for(index = 0; index < sec; index++)
+    {
+        delay_ms(500);
+        delay_ms(500);
+    }
 }
 
 /**
