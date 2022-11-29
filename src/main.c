@@ -125,6 +125,7 @@ void led3_task_function(void *pvParameters)
         at32_led_toggle(LED3);
         vTaskDelay(500);
         printf("LEd_1 Task.\r\n");
+        Modbus_Procces();
     }
 }
 

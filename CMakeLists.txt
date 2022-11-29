@@ -56,6 +56,20 @@ set(SRC_FILES
         "middlewares/freertos/source/timers.c"
         "middlewares/freertos/source/portable/memmang/heap_4.c"
         "middlewares/freertos/source/portable/GCC/ARM_CM3/port.c"
+        "middlewares/modbus/lib_modbus.c"
+        "middlewares/modbus/hw_modbus.c"
+        "middlewares/modbus/modbus/rtu/mbcrc.c"
+        "middlewares/modbus/modbus/rtu/mbrtu.c"
+        "middlewares/modbus/port/portevent.c"
+        "middlewares/modbus/port/portserial.c"
+        "middlewares/modbus/port/porttimer.c"
+        "middlewares/modbus/port/portother.c"
+        "middlewares/modbus/modbus/mb.c"
+        "middlewares/modbus/modbus/functions/mbutils.c"        
+        "middlewares/modbus/modbus/functions/mbfuncholding.c"
+        "middlewares/modbus/modbus/functions/mbfuncinput.c"        
+        "middlewares/modbus/modbus/functions/mbfunccoils.c"        
+        "middlewares/modbus/modbus/functions/mbfuncother.c"            
         )
 
 # Build the executable based on the source files
@@ -80,6 +94,11 @@ target_include_directories(${EXECUTABLE} PRIVATE
         "middlewares/freertos/source/include"
         "middlewares/freertos/source/portable/memmang"
         "middlewares/freertos/source/portable/GCC/ARM_CM4F"
+        "middlewares/CMSIS/Include"
+        "middlewares/modbus/include"
+        "middlewares/modbus/port"
+        "middlewares/modbus/rtu"
+        "middlewares/modbus"        
         )
 
 # Compiler options

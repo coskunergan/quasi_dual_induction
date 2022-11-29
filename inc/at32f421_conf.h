@@ -131,6 +131,8 @@ extern "C" {
 #include "at32f421_scfg.h"
 #endif
 
+#include "lib_modbus.h"
+
 #ifdef __cplusplus
 }
 #endif
