@@ -34,6 +34,7 @@ extern "C" {
 
 #include "stdio.h"
 #include "at32f421.h"
+#include "at32f421_int.h"
 
 /** @addtogroup AT32F421_board
   * @{
@@ -89,6 +90,14 @@ typedef enum
 #define PRINT_UART_TX_GPIO_CRM_CLK       CRM_GPIOA_PERIPH_CLOCK
 #define PRINT_UART_TX_PIN_SOURCE         GPIO_PINS_SOURCE14
 #define PRINT_UART_TX_PIN_MUX_NUM        GPIO_MUX_1
+#define PRINT_UART_IRQN                  USART2_IRQn
+#define PRINT_UART_TX_BUFFER_SIZE        128
+
+#define PRINT_UART_RX_PIN                GPIO_PINS_15
+#define PRINT_UART_RX_GPIO               GPIOA
+#define PRINT_UART_RX_GPIO_CRM_CLK       CRM_GPIOA_PERIPH_CLOCK
+#define PRINT_UART_RX_PIN_SOURCE         GPIO_PINS_SOURCE15
+#define PRINT_UART_RX_PIN_MUX_NUM        GPIO_MUX_1
 
 /******************* define button *******************/
 typedef enum

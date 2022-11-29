@@ -235,7 +235,7 @@ eMBErrorCode eMB_AddReadWriteReg(void *pucRegBuffer, uint16_t usAddress, uint16_
 /*********************************************************/
 void Modbus_Init(void)
 {
-    if(MB_ENOERR != eMBInit(MB_RTU, 1, 1, BAUD_CORRECTION(38400), MB_PAR_EVEN))
+    if(MB_ENOERR != eMBInit(MB_RTU, 1, 1, BAUD_CORRECTION(115200), MB_PAR_EVEN))
     {
         /* Can not initialize. Add error handling code here. */
         while(1);

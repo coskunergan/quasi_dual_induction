@@ -26,6 +26,13 @@
 
 /* includes ------------------------------------------------------------------*/
 #include "at32f421_int.h"
+#include "at32f421_board.h"
+#include "modbus\include\mb.h"
+
+extern uint8_t rx_byte;
+extern uint8_t usart_tx_buffer[PRINT_UART_TX_BUFFER_SIZE];
+extern uint8_t usart_tx_counter;
+extern uint8_t usart_tx_index;
 
 /** @addtogroup UTILITIES_examples
   * @{
@@ -131,6 +138,34 @@ void DebugMon_Handler(void)
 //void SysTick_Handler(void)
 //{
 //}
+
+void USART2_IRQHandler(void)
+{
+    if(usart_flag_get(PRINT_UART, USART_RDBF_FLAG) != RESET)
+    {
+        /* read one byte from the receive data register */
+        rx_byte = usart_data_receive(PRINT_UART);
+        pxMBFrameCBByteReceived();
+    }
+    if(usart_flag_get(PRINT_UART, USART_TDBE_FLAG) != RESET)
+    {
+        /* write one byte to the transmit data register */
+        if(usart_tx_index != usart_tx_counter)
+        {
+            usart_data_transmit(PRINT_UART, usart_tx_buffer[usart_tx_counter++]);
+            if(usart_tx_counter == PRINT_UART_TX_BUFFER_SIZE)
+            {
+                usart_tx_counter = 0;
+            }
+        }
+        else
+        {
+            /* disable the usart2 transmit interrupt */
+            usart_interrupt_enable(PRINT_UART, USART_TDBE_INT, FALSE);
+        }
+        pxMBFrameCBTransmitterEmpty();
+    }
+}
 
 /**
   * @}

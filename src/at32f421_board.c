@@ -39,6 +39,11 @@
 /* delay macros */
 #define STEP_DELAY_MS                    50
 
+uint8_t rx_byte;
+uint8_t usart_tx_buffer[PRINT_UART_TX_BUFFER_SIZE];
+uint8_t usart_tx_counter;
+uint8_t usart_tx_index;
+
 /* at-start led resouce array */
 gpio_type *led_gpio_port[LED_NUM]        = {LED2_GPIO, LED3_GPIO, LED4_GPIO};
 uint16_t led_gpio_pin[LED_NUM]           = {LED2_PIN, LED3_PIN, LED4_PIN};
@@ -97,8 +102,19 @@ extern int __io_putchar(int ch);
   */
 PUTCHAR_PROTOTYPE
 {
-    while(usart_flag_get(PRINT_UART, USART_TDBE_FLAG) == RESET);
-    usart_data_transmit(PRINT_UART, ch);
+    if(usart_tx_index == usart_tx_counter)
+    {
+        usart_tx_buffer[usart_tx_index++] = ch;
+        usart_interrupt_enable(PRINT_UART, USART_TDBE_INT, TRUE);
+    }
+    else
+    {
+        usart_tx_buffer[usart_tx_index++] = ch;
+    }
+    if(usart_tx_index == PRINT_UART_TX_BUFFER_SIZE)
+    {
+        usart_tx_index = 0;
+    }
     return ch;
 }
 
@@ -130,6 +146,7 @@ void uart_print_init(uint32_t baudrate)
     /* enable the uart and gpio clock */
     crm_periph_clock_enable(PRINT_UART_CRM_CLK, TRUE);
     crm_periph_clock_enable(PRINT_UART_TX_GPIO_CRM_CLK, TRUE);
+    crm_periph_clock_enable(PRINT_UART_RX_GPIO_CRM_CLK, TRUE);
 
     gpio_default_para_init(&gpio_init_struct);
 
@@ -137,16 +154,24 @@ void uart_print_init(uint32_t baudrate)
     gpio_init_struct.gpio_drive_strength = GPIO_DRIVE_STRENGTH_STRONGER;
     gpio_init_struct.gpio_out_type  = GPIO_OUTPUT_PUSH_PULL;
     gpio_init_struct.gpio_mode = GPIO_MODE_MUX;
-    gpio_init_struct.gpio_pins = PRINT_UART_TX_PIN;
+    gpio_init_struct.gpio_pins = PRINT_UART_TX_PIN | PRINT_UART_RX_PIN;
     gpio_init_struct.gpio_pull = GPIO_PULL_NONE;
     gpio_init(PRINT_UART_TX_GPIO, &gpio_init_struct);
 
     gpio_pin_mux_config(PRINT_UART_TX_GPIO, PRINT_UART_TX_PIN_SOURCE, PRINT_UART_TX_PIN_MUX_NUM);
+    gpio_pin_mux_config(PRINT_UART_RX_GPIO, PRINT_UART_RX_PIN_SOURCE, PRINT_UART_RX_PIN_MUX_NUM);
+
+    /* config usart nvic interrupt */
+    nvic_irq_enable(PRINT_UART_IRQN, 2, 2);
 
     /* configure uart param */
-    usart_init(PRINT_UART, baudrate, USART_DATA_8BITS, USART_STOP_1_BIT);
+    usart_parity_selection_config(PRINT_UART, USART_PARITY_EVEN);
+    usart_init(PRINT_UART, baudrate, USART_DATA_9BITS, USART_STOP_1_BIT);
     usart_transmitter_enable(PRINT_UART, TRUE);
+    usart_receiver_enable(PRINT_UART, TRUE);
+    usart_interrupt_enable(PRINT_UART, USART_RDBF_INT, TRUE);
     usart_enable(PRINT_UART, TRUE);
+    usart_interrupt_enable(PRINT_UART, USART_TDBE_INT, TRUE);
 }
 
 /**
