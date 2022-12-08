@@ -52,6 +52,11 @@ void modbus_task_function(void *pvParameters);
   * @retval none
   */
 static uint16_t temp = 0x1234;
+crm_clocks_freq_type crm_clocks_freq_struct = {0};
+gpio_init_type gpio_init_struct = {0};
+tmr_output_config_type tmr_output_struct;
+tmr_input_config_type tmr_input_config_struct;
+
 int main(void)
 {
     for(volatile uint32_t t = 0; t < 500000; t++) //~1sec
@@ -66,6 +71,102 @@ int main(void)
     /* init led2 and led3 */
     at32_led_init(LED2);
     at32_led_init(LED3);
+
+    /******** timer pwm init *********/
+
+    /* get system clock */
+    crm_clocks_freq_get(&crm_clocks_freq_struct);
+
+    /* enable tmr1/gpioa clock */
+    crm_periph_clock_enable(CRM_TMR1_PERIPH_CLOCK, TRUE);
+    crm_periph_clock_enable(CRM_GPIOA_PERIPH_CLOCK, TRUE);
+
+    /* timer1 output pin configuration */
+    gpio_init_struct.gpio_pins = GPIO_PINS_8;
+    gpio_init_struct.gpio_mode = GPIO_MODE_MUX;
+    gpio_init_struct.gpio_out_type = GPIO_OUTPUT_PUSH_PULL;
+    gpio_init_struct.gpio_pull = GPIO_PULL_NONE;
+    gpio_init_struct.gpio_drive_strength = GPIO_DRIVE_STRENGTH_STRONGER;
+    gpio_init(GPIOA, &gpio_init_struct);
+
+    gpio_init_struct.gpio_pins = GPIO_PINS_9;
+    gpio_init_struct.gpio_mode = GPIO_MODE_MUX;
+    gpio_init_struct.gpio_out_type = GPIO_OUTPUT_PUSH_PULL;
+    gpio_init_struct.gpio_pull = GPIO_PULL_NONE;
+    gpio_init_struct.gpio_drive_strength = GPIO_DRIVE_STRENGTH_STRONGER;
+    gpio_init(GPIOA, &gpio_init_struct);
+
+    gpio_init_struct.gpio_pins = GPIO_PINS_10;
+    gpio_init_struct.gpio_mode = GPIO_MODE_MUX;
+    gpio_init_struct.gpio_out_type = GPIO_OUTPUT_PUSH_PULL;
+    gpio_init_struct.gpio_pull = GPIO_PULL_NONE;
+    gpio_init_struct.gpio_drive_strength = GPIO_DRIVE_STRENGTH_STRONGER;
+    gpio_init(GPIOA, &gpio_init_struct);
+
+    gpio_pin_mux_config(GPIOA, GPIO_PINS_SOURCE8, GPIO_MUX_2);
+    gpio_pin_mux_config(GPIOA, GPIO_PINS_SOURCE9, GPIO_MUX_2);
+    gpio_pin_mux_config(GPIOA, GPIO_PINS_SOURCE10, GPIO_MUX_2);
+
+    /* hang mode test
+      1/tmr1 is configured as master timer:
+       - toggle mode is used
+
+      2/tmr1 is configured as slave timer for an external trigger connected
+       to tmr1 ti2 pin (tmr1 ch2 configured as input pin):
+       - the tmr1 c2if2 is used as trigger input
+       - rising edge is used to start and stop the tmr1: hang mode.
+
+      * the timxclk is fixed to 120 mhz, the prescaler is equal to 2 so the tmrx clock
+        counter is equal to 40 mhz.
+        tmrx frequency = tmrx clock counter/ (2*(timx_period + 1)) = 333.33 khz.
+    */
+
+    tmr_base_init(TMR1, 0x7FFF, 4); // ~15khz
+    tmr_cnt_dir_set(TMR1, TMR_COUNT_DOWN);
+    tmr_clock_source_div_set(TMR1, TMR_CLOCK_DIV4);
+
+    tmr_output_default_para_init(&tmr_output_struct);
+    tmr_output_struct.oc_mode = TMR_OUTPUT_CONTROL_PWM_MODE_A;
+    tmr_output_struct.oc_idle_state = FALSE;
+    tmr_output_struct.oc_polarity = TMR_OUTPUT_ACTIVE_HIGH;
+    tmr_output_struct.oc_output_state = TRUE;
+    // tmr_output_struct.occ_output_state = FALSE;
+    // tmr_output_struct.occ_polarity = TMR_OUTPUT_ACTIVE_HIGH;
+    // tmr_output_struct.occ_idle_state = FALSE;
+
+    tmr_output_channel_config(TMR1, TMR_SELECT_CHANNEL_2, &tmr_output_struct); // gard sinyal kapatma farkı hep 600 olmalı ~5uS
+    tmr_channel_value_set(TMR1, TMR_SELECT_CHANNEL_2, 0x7FFF - 1600);
+
+
+    tmr_output_channel_config(TMR1, TMR_SELECT_CHANNEL_3, &tmr_output_struct);
+    tmr_channel_value_set(TMR1, TMR_SELECT_CHANNEL_3, 0x7FFF - 1000);
+
+
+    tmr_input_default_para_init(&tmr_input_config_struct);
+    tmr_input_config_struct.input_channel_select = TMR_SELECT_CHANNEL_1;
+    tmr_input_config_struct.input_mapped_select = TMR_CC_CHANNEL_MAPPED_DIRECT;
+    tmr_input_config_struct.input_polarity_select = TMR_INPUT_FALLING_EDGE;
+    tmr_input_channel_init(TMR1, &tmr_input_config_struct, TMR_CHANNEL_INPUT_DIV_1);
+
+    tmr_trigger_input_select(TMR1, TMR_SUB_INPUT_SEL_C1DF1);
+
+    tmr_sub_mode_select(TMR1, TMR_SUB_TRIGGER_MODE);
+
+    tmr_input_channel_filter_set(TMR1, TMR_SELECT_CHANNEL_1, 12); //12 => ~1uS digital filter 128 cycle
+
+    tmr_one_cycle_mode_enable(TMR1, TRUE);
+
+    gpio_bits_set(GPIOA, GPIO_PINS_9 | GPIO_PINS_8 | GPIO_PINS_10);
+
+    tmr_interrupt_enable(TMR1, TMR_OVF_INT, TRUE);
+
+    //nvic_priority_group_config(NVIC_PRIORITY_GROUP_4);
+    nvic_irq_enable(TMR1_BRK_OVF_TRG_HALL_IRQn, 2, 0);
+
+    tmr_output_enable(TMR1, TRUE);
+    //tmr_counter_enable(TMR1, TRUE);
+
+    /*********************************/
 
     Modbus_Init();
 
@@ -128,14 +229,27 @@ int main(void)
     vTaskStartScheduler();
 }
 
+void TMR1_BRK_OVF_TRG_HALL_IRQHandler(void)
+{
+  /* clear tmr1 com pending bit */
+  tmr_flag_clear(TMR1, TMR_TRIGGER_FLAG);
+  tmr_flag_clear(TMR1, TMR_C1_RECAPTURE_FLAG);
+  tmr_flag_clear(TMR1, TMR_C1_FLAG);
+  tmr_flag_clear(TMR1, TMR_OVF_FLAG);
+  at32_led_toggle(LED2);
+  tmr_event_sw_trigger(TMR1, TMR_TRIGGER_SWTRIG);
+
+}
+
 /* led2 task function */
 void led2_task_function(void *pvParameters)
 {
     printf("LEd_2 Task Start.\r\n");
     while(1)
     {
-        at32_led_toggle(LED2);
+//        at32_led_toggle(LED2);
         vTaskDelay(100);
+        //tmr_event_sw_trigger(TMR1, TMR_C1_SWTRIG);
         //printf("LEd_2 Task.\r\n");
     }
 }
@@ -147,7 +261,7 @@ void led3_task_function(void *pvParameters)
     while(1)
     {
         at32_led_toggle(LED3);
-        vTaskDelay(50);
+        vTaskDelay(1);
         //printf("LEd_1 Task.\r\n");
     }
 }
