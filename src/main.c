@@ -56,6 +56,7 @@ crm_clocks_freq_type crm_clocks_freq_struct = {0};
 gpio_init_type gpio_init_struct = {0};
 tmr_output_config_type tmr_output_struct;
 tmr_input_config_type tmr_input_config_struct;
+tmr_brkdt_config_type tmr_brkdt_config_struct = {0};
 
 int main(void)
 {
@@ -103,6 +104,8 @@ int main(void)
     gpio_init_struct.gpio_drive_strength = GPIO_DRIVE_STRENGTH_STRONGER;
     gpio_init(GPIOA, &gpio_init_struct);
 
+    gpio_bits_set(GPIOA, GPIO_PINS_9 | GPIO_PINS_8 | GPIO_PINS_10);
+
     gpio_pin_mux_config(GPIOA, GPIO_PINS_SOURCE8, GPIO_MUX_2);
     gpio_pin_mux_config(GPIOA, GPIO_PINS_SOURCE9, GPIO_MUX_2);
     gpio_pin_mux_config(GPIOA, GPIO_PINS_SOURCE10, GPIO_MUX_2);
@@ -121,26 +124,25 @@ int main(void)
         tmrx frequency = tmrx clock counter/ (2*(timx_period + 1)) = 333.33 khz.
     */
 
-    tmr_base_init(TMR1, 0x7FFF, 4); // ~15khz
-    tmr_cnt_dir_set(TMR1, TMR_COUNT_DOWN);
-    tmr_clock_source_div_set(TMR1, TMR_CLOCK_DIV4);
+    uint16_t prescaler_value = (uint16_t)(system_core_clock / 24000000) - 1;
+    tmr_base_init(TMR1, 1600, 1); // ~15khz
+    tmr_cnt_dir_set(TMR1, TMR_COUNT_UP);
+    tmr_clock_source_div_set(TMR1, TMR_CLOCK_DIV1);
 
     tmr_output_default_para_init(&tmr_output_struct);
     tmr_output_struct.oc_mode = TMR_OUTPUT_CONTROL_PWM_MODE_A;
-    tmr_output_struct.oc_idle_state = FALSE;
-    tmr_output_struct.oc_polarity = TMR_OUTPUT_ACTIVE_HIGH;
+    tmr_output_struct.oc_idle_state = TRUE;
+    tmr_output_struct.oc_polarity = TMR_OUTPUT_ACTIVE_LOW;
     tmr_output_struct.oc_output_state = TRUE;
     // tmr_output_struct.occ_output_state = FALSE;
     // tmr_output_struct.occ_polarity = TMR_OUTPUT_ACTIVE_HIGH;
     // tmr_output_struct.occ_idle_state = FALSE;
 
     tmr_output_channel_config(TMR1, TMR_SELECT_CHANNEL_2, &tmr_output_struct); // gard sinyal kapatma farkı hep 600 olmalı ~5uS
-    tmr_channel_value_set(TMR1, TMR_SELECT_CHANNEL_2, 0x7FFF - 1600);
-
+    tmr_channel_value_set(TMR1, TMR_SELECT_CHANNEL_2, 250);
 
     tmr_output_channel_config(TMR1, TMR_SELECT_CHANNEL_3, &tmr_output_struct);
-    tmr_channel_value_set(TMR1, TMR_SELECT_CHANNEL_3, 0x7FFF - 1000);
-
+    tmr_channel_value_set(TMR1, TMR_SELECT_CHANNEL_3, 128);
 
     tmr_input_default_para_init(&tmr_input_config_struct);
     tmr_input_config_struct.input_channel_select = TMR_SELECT_CHANNEL_1;
@@ -148,23 +150,36 @@ int main(void)
     tmr_input_config_struct.input_polarity_select = TMR_INPUT_FALLING_EDGE;
     tmr_input_channel_init(TMR1, &tmr_input_config_struct, TMR_CHANNEL_INPUT_DIV_1);
 
+    //tmr_channel1_input_select(TMR1, TMR_CHANEL1_CONNECTED_C1IRAW);
+
     tmr_trigger_input_select(TMR1, TMR_SUB_INPUT_SEL_C1DF1);
 
-    tmr_sub_mode_select(TMR1, TMR_SUB_TRIGGER_MODE);
+    tmr_sub_mode_select(TMR1, TMR_SUB_RESET_MODE);
+
+    //tmr_interrupt_enable(TMR1, TMR_TRIGGER_INT, TRUE);
 
     tmr_input_channel_filter_set(TMR1, TMR_SELECT_CHANNEL_1, 12); //12 => ~1uS digital filter 128 cycle
 
-    tmr_one_cycle_mode_enable(TMR1, TRUE);
+    //tmr_one_cycle_mode_enable(TMR1, TRUE);
 
-    gpio_bits_set(GPIOA, GPIO_PINS_9 | GPIO_PINS_8 | GPIO_PINS_10);
+    /* automatic output enable, break, dead time and lock configuration */
+    // tmr_brkdt_default_para_init(&tmr_brkdt_config_struct);
+    // tmr_brkdt_config_struct.brk_enable = FALSE;
+    // tmr_brkdt_config_struct.auto_output_enable = TRUE;
+    // tmr_brkdt_config_struct.deadtime = 0;
+    // tmr_brkdt_config_struct.fcsodis_state = TRUE;
+    // tmr_brkdt_config_struct.fcsoen_state = TRUE;
+    // tmr_brkdt_config_struct.brk_polarity = TMR_BRK_INPUT_ACTIVE_HIGH;
+    // tmr_brkdt_config_struct.wp_level = TMR_WP_OFF;
+    // tmr_brkdt_config(TMR1, &tmr_brkdt_config_struct);
+    // tmr_channel_buffer_enable(TMR1, FALSE);    
 
-    tmr_interrupt_enable(TMR1, TMR_OVF_INT, TRUE);
-
-    //nvic_priority_group_config(NVIC_PRIORITY_GROUP_4);
-    nvic_irq_enable(TMR1_BRK_OVF_TRG_HALL_IRQn, 2, 0);
+    //tmr_interrupt_enable(TMR1, TMR_OVF_INT, TRUE);
+    //tmr_interrupt_enable(TMR1, TMR_TRIGGER_INT, TRUE);
+    //nvic_irq_enable(TMR1_BRK_OVF_TRG_HALL_IRQn, 2, 0);
 
     tmr_output_enable(TMR1, TRUE);
-    //tmr_counter_enable(TMR1, TRUE);
+    tmr_counter_enable(TMR1, TRUE);
 
     /*********************************/
 
@@ -179,19 +194,19 @@ int main(void)
     taskENTER_CRITICAL();
 
     /* create led2 task */
-    if(xTaskCreate((TaskFunction_t)led2_task_function,
-                   (const char *)"LED2_task",
-                   (uint16_t)512,
-                   (void *)NULL,
-                   (UBaseType_t)2,
-                   (TaskHandle_t *)&led2_handler) != pdPASS)
-    {
-        printf("LED2 task could not be created as there was insufficient heap memory remaining.\r\n");
-    }
-    else
-    {
-        printf("LED2 task was created successfully.\r\n");
-    }
+    // if(xTaskCreate((TaskFunction_t)led2_task_function,
+    //                (const char *)"LED2_task",
+    //                (uint16_t)512,
+    //                (void *)NULL,
+    //                (UBaseType_t)2,
+    //                (TaskHandle_t *)&led2_handler) != pdPASS)
+    // {
+    //     printf("LED2 task could not be created as there was insufficient heap memory remaining.\r\n");
+    // }
+    // else
+    // {
+    //     printf("LED2 task was created successfully.\r\n");
+    // }
     /* create led3 task */
     if(xTaskCreate((TaskFunction_t)led3_task_function,
                    (const char *)"LED3_task",
@@ -208,19 +223,19 @@ int main(void)
     }
 
     /* create modbus task */
-    if(xTaskCreate((TaskFunction_t)modbus_task_function,
-                   (const char *)"Modbus_task",
-                   (uint16_t)512,
-                   (void *)NULL,
-                   (UBaseType_t)0,// yüksek olan öncelikli !!!
-                   (TaskHandle_t *)&modbus_handler) != pdPASS)
-    {
-        printf("Modbus task could not be created as there was insufficient heap memory remaining.\r\n");
-    }
-    else
-    {
-        printf("Modbus task was created successfully.\r\n");
-    }
+    // if(xTaskCreate((TaskFunction_t)modbus_task_function,
+    //                (const char *)"Modbus_task",
+    //                (uint16_t)512,
+    //                (void *)NULL,
+    //                (UBaseType_t)0,// yüksek olan öncelikli !!!
+    //                (TaskHandle_t *)&modbus_handler) != pdPASS)
+    // {
+    //     printf("Modbus task could not be created as there was insufficient heap memory remaining.\r\n");
+    // }
+    // else
+    // {
+    //     printf("Modbus task was created successfully.\r\n");
+    // }
 
     /* exit critical */
     taskEXIT_CRITICAL();
@@ -229,17 +244,18 @@ int main(void)
     vTaskStartScheduler();
 }
 
-void TMR1_BRK_OVF_TRG_HALL_IRQHandler(void)
-{
-  /* clear tmr1 com pending bit */
-  tmr_flag_clear(TMR1, TMR_TRIGGER_FLAG);
-  tmr_flag_clear(TMR1, TMR_C1_RECAPTURE_FLAG);
-  tmr_flag_clear(TMR1, TMR_C1_FLAG);
-  tmr_flag_clear(TMR1, TMR_OVF_FLAG);
-  at32_led_toggle(LED2);
-  tmr_event_sw_trigger(TMR1, TMR_TRIGGER_SWTRIG);
+// void TMR1_BRK_OVF_TRG_HALL_IRQHandler(void)
+// {
+//     /* clear tmr1 com pending bit */
+//     tmr_flag_clear(TMR1, TMR_TRIGGER_FLAG);
+//     tmr_flag_clear(TMR1, TMR_BRK_FLAG);
+//     tmr_flag_clear(TMR1, TMR_C1_RECAPTURE_FLAG);
+//     tmr_flag_clear(TMR1, TMR_C1_FLAG);
+//     tmr_flag_clear(TMR1, TMR_OVF_FLAG);
+//     at32_led_toggle(LED2);
+//     //tmr_event_sw_trigger(TMR1, TMR_TRIGGER_SWTRIG);
 
-}
+// }
 
 /* led2 task function */
 void led2_task_function(void *pvParameters)
@@ -261,7 +277,21 @@ void led3_task_function(void *pvParameters)
     while(1)
     {
         at32_led_toggle(LED3);
-        vTaskDelay(1);
+        for(volatile uint32_t t = 0; t < 300; t++) 
+        {
+            __NOP();
+        }
+        at32_led_toggle(LED3);
+        for(volatile uint32_t t = 0; t < 300; t++) 
+        {
+            __NOP();
+        }
+        at32_led_toggle(LED3);
+        for(volatile uint32_t t = 0; t < 300; t++) 
+        {
+            __NOP();
+        }        
+        //vTaskDelay(1);
         //printf("LEd_1 Task.\r\n");
     }
 }
