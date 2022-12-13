@@ -58,7 +58,10 @@ tmr_output_config_type tmr_output_struct;
 tmr_input_config_type tmr_input_config_struct;
 tmr_brkdt_config_type tmr_brkdt_config_struct = {0};
 
-static uint16_t timer_period = 6650; // ~18KHz
+#define TIMER_PERIOD_MAX 6650 // ~18KHz
+#define TIMER_PERIOD_MIN 2000
+
+static uint16_t timer_period = TIMER_PERIOD_MAX; 
 
 int main(void)
 {
@@ -153,7 +156,6 @@ int main(void)
 
     tmr_trigger_input_select(TMR1, TMR_SUB_INPUT_SEL_C1DF1);
 
-    //tmr_sub_mode_select(TMR1, TMR_SUB_TRIGGER_MODE);
     tmr_sub_mode_select(TMR1, TMR_SUB_RESET_MODE);
 
     tmr_input_channel_filter_set(TMR1, TMR_SELECT_CHANNEL_1, 12); //12 => ~1uS digital filter 128 cycle
@@ -233,20 +235,22 @@ void TMR1_BRK_OVF_TRG_HALL_IRQHandler(void)
     if(tmr_flag_get(TMR1, TMR_TRIGGER_FLAG) != RESET)
     {
         tmr_flag_clear(TMR1, TMR_TRIGGER_FLAG);
-        if(timer_period > 2000)
+        tmr_flag_clear(TMR1, TMR_OVF_FLAG);
+        if(timer_period > TIMER_PERIOD_MIN)
         {
-            timer_period -= 2;
-        }
-        at32_led_toggle(LED2);
+            timer_period--;
+        }        
+        
     }
     if(tmr_flag_get(TMR1, TMR_OVF_FLAG) != RESET)
     {
         tmr_flag_clear(TMR1, TMR_OVF_FLAG);
-        if(timer_period < 6650)
+        if(timer_period < TIMER_PERIOD_MAX)
         {
             timer_period++;
         }        
     }
+    at32_led_toggle(LED2);    
     tmr_period_value_set(TMR1, timer_period);
     //tmr_event_sw_trigger(TMR1, TMR_TRIGGER_SWTRIG);
 }
