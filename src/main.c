@@ -54,9 +54,14 @@ void modbus_task_function(void *pvParameters);
 
 crm_clocks_freq_type crm_clocks_freq_struct = {0};
 gpio_init_type gpio_init_struct = {0};
-tmr_output_config_type tmr_output_struct;
-tmr_input_config_type tmr_input_config_struct;
-tmr_brkdt_config_type tmr_brkdt_config_struct = {0};
+tmr_output_config_type A_tmr_output_struct;
+tmr_input_config_type A_tmr_input_config_struct;
+
+tmr_output_config_type B_tmr_output_struct;
+tmr_input_config_type B_tmr_input_config_struct;
+
+void TMR3_GLOBAL_IRQHandler(void);
+void TMR1_BRK_OVF_TRG_HALL_IRQHandler(void);
 
 #define TIMER_PERIOD_MAX 6650 // ~18KHz
 #define TIMER_PERIOD_MIN 3000 // ~40KHz
@@ -65,9 +70,13 @@ tmr_brkdt_config_type tmr_brkdt_config_struct = {0};
 #define SET_PWM_MAX 2000
 #define SET_PWM_MIN 0
 
-static uint16_t timer_period = TIMER_PERIOD_MAX;
-static uint16_t pwm_period = 0;
-static uint16_t set_pwm_period = 0;
+static uint16_t A_timer_period = TIMER_PERIOD_MAX;
+static uint16_t A_pwm_period = 0;
+static uint16_t A_set_pwm_period = 0;
+
+static uint16_t B_timer_period = TIMER_PERIOD_MAX;
+static uint16_t B_pwm_period = 0;
+static uint16_t B_set_pwm_period = 0;
 
 int main(void)
 {
@@ -93,7 +102,7 @@ int main(void)
     crm_periph_clock_enable(CRM_TMR1_PERIPH_CLOCK, TRUE);
     crm_periph_clock_enable(CRM_GPIOA_PERIPH_CLOCK, TRUE);
 
-    /* timer1 output pin configuration */
+    /* TMR-1 output pin configuration */
     gpio_init_struct.gpio_pins = GPIO_PINS_8;
     gpio_init_struct.gpio_mode = GPIO_MODE_MUX;
     gpio_init_struct.gpio_out_type = GPIO_OUTPUT_PUSH_PULL;
@@ -121,27 +130,27 @@ int main(void)
     gpio_pin_mux_config(GPIOA, GPIO_PINS_SOURCE9, GPIO_MUX_2);
     gpio_pin_mux_config(GPIOA, GPIO_PINS_SOURCE10, GPIO_MUX_2);
 
-    tmr_base_init(TMR1, timer_period, 0);
+    tmr_base_init(TMR1, A_timer_period, 0);
     tmr_cnt_dir_set(TMR1, TMR_COUNT_UP);
     tmr_clock_source_div_set(TMR1, TMR_CLOCK_DIV1);
 
-    tmr_output_default_para_init(&tmr_output_struct);
-    tmr_output_struct.oc_mode = TMR_OUTPUT_CONTROL_PWM_MODE_B;
-    tmr_output_struct.oc_idle_state = TRUE;
-    tmr_output_struct.oc_polarity = TMR_OUTPUT_ACTIVE_HIGH;
-    tmr_output_struct.oc_output_state = TRUE;
+    tmr_output_default_para_init(&A_tmr_output_struct);
+    A_tmr_output_struct.oc_mode = TMR_OUTPUT_CONTROL_PWM_MODE_B;
+    A_tmr_output_struct.oc_idle_state = TRUE;
+    A_tmr_output_struct.oc_polarity = TMR_OUTPUT_ACTIVE_HIGH;
+    A_tmr_output_struct.oc_output_state = TRUE;
 
-    tmr_output_channel_config(TMR1, TMR_SELECT_CHANNEL_2, &tmr_output_struct); // gard sinyal kapatma farkı hep 600 olmalı ~5uS
-    tmr_channel_value_set(TMR1, TMR_SELECT_CHANNEL_2, pwm_period + TIMER_GUARD_DELTA);// guard duty
+    tmr_output_channel_config(TMR1, TMR_SELECT_CHANNEL_2, &A_tmr_output_struct); // guard sinyal kapatma farkı hep 600 olmalı ~5uS
+    tmr_channel_value_set(TMR1, TMR_SELECT_CHANNEL_2, A_pwm_period + TIMER_GUARD_DELTA);// guard duty
 
-    tmr_output_channel_config(TMR1, TMR_SELECT_CHANNEL_3, &tmr_output_struct);
-    tmr_channel_value_set(TMR1, TMR_SELECT_CHANNEL_3, pwm_period);  // pwm duty
+    tmr_output_channel_config(TMR1, TMR_SELECT_CHANNEL_3, &A_tmr_output_struct);
+    tmr_channel_value_set(TMR1, TMR_SELECT_CHANNEL_3, A_pwm_period);  // pwm duty
 
-    tmr_input_default_para_init(&tmr_input_config_struct);
-    tmr_input_config_struct.input_channel_select = TMR_SELECT_CHANNEL_1;
-    tmr_input_config_struct.input_mapped_select = TMR_CC_CHANNEL_MAPPED_STI;
-    tmr_input_config_struct.input_polarity_select = TMR_INPUT_FALLING_EDGE;
-    tmr_input_channel_init(TMR1, &tmr_input_config_struct, TMR_CHANNEL_INPUT_DIV_1);
+    tmr_input_default_para_init(&A_tmr_input_config_struct);
+    A_tmr_input_config_struct.input_channel_select = TMR_SELECT_CHANNEL_1;
+    A_tmr_input_config_struct.input_mapped_select = TMR_CC_CHANNEL_MAPPED_DIRECT;
+    A_tmr_input_config_struct.input_polarity_select = TMR_INPUT_FALLING_EDGE;
+    tmr_input_channel_init(TMR1, &A_tmr_input_config_struct, TMR_CHANNEL_INPUT_DIV_1);
 
     tmr_trigger_input_select(TMR1, TMR_SUB_INPUT_SEL_C1DF1);
 
@@ -150,19 +159,89 @@ int main(void)
     tmr_input_channel_filter_set(TMR1, TMR_SELECT_CHANNEL_1, 12); //12 => ~1uS digital filter 128 cycle
 
     tmr_interrupt_enable(TMR1, TMR_OVF_INT, TRUE);
-    nvic_irq_enable(TMR1_BRK_OVF_TRG_HALL_IRQn, 0, 0);
+    nvic_irq_enable(TMR1_BRK_OVF_TRG_HALL_IRQn, 2, 0);
 
     tmr_output_enable(TMR1, TRUE);
     tmr_counter_enable(TMR1, TRUE);
 
     /*********************************/
 
+    /* TMR-3 output pin configuration */
+    crm_periph_clock_enable(CRM_TMR3_PERIPH_CLOCK, TRUE);
+    crm_periph_clock_enable(CRM_GPIOB_PERIPH_CLOCK, TRUE);
+
+    gpio_init_struct.gpio_pins = GPIO_PINS_1;
+    gpio_init_struct.gpio_mode = GPIO_MODE_MUX;
+    gpio_init_struct.gpio_out_type = GPIO_OUTPUT_PUSH_PULL;
+    gpio_init_struct.gpio_pull = GPIO_PULL_NONE;
+    gpio_init_struct.gpio_drive_strength = GPIO_DRIVE_STRENGTH_STRONGER;
+    gpio_init(GPIOB, &gpio_init_struct);
+
+    gpio_init_struct.gpio_pins = GPIO_PINS_4;
+    gpio_init_struct.gpio_mode = GPIO_MODE_MUX;
+    gpio_init_struct.gpio_out_type = GPIO_OUTPUT_PUSH_PULL;
+    gpio_init_struct.gpio_pull = GPIO_PULL_NONE;
+    gpio_init_struct.gpio_drive_strength = GPIO_DRIVE_STRENGTH_STRONGER;
+    gpio_init(GPIOB, &gpio_init_struct);
+
+    gpio_init_struct.gpio_pins = GPIO_PINS_5;
+    gpio_init_struct.gpio_mode = GPIO_MODE_MUX;
+    gpio_init_struct.gpio_out_type = GPIO_OUTPUT_PUSH_PULL;
+    gpio_init_struct.gpio_pull = GPIO_PULL_NONE;
+    gpio_init_struct.gpio_drive_strength = GPIO_DRIVE_STRENGTH_STRONGER;
+    gpio_init(GPIOB, &gpio_init_struct);
+
+    gpio_bits_set(GPIOB, GPIO_PINS_1 | GPIO_PINS_4 | GPIO_PINS_5);
+
+    gpio_pin_mux_config(GPIOB, GPIO_PINS_SOURCE1, GPIO_MUX_1);
+    gpio_pin_mux_config(GPIOB, GPIO_PINS_SOURCE4, GPIO_MUX_1);
+    gpio_pin_mux_config(GPIOB, GPIO_PINS_SOURCE5, GPIO_MUX_1);
+
+    tmr_base_init(TMR3, B_timer_period, 0);
+    tmr_cnt_dir_set(TMR3, TMR_COUNT_UP);
+    tmr_clock_source_div_set(TMR3, TMR_CLOCK_DIV1);
+
+    tmr_output_default_para_init(&B_tmr_output_struct);
+    B_tmr_output_struct.oc_mode = TMR_OUTPUT_CONTROL_PWM_MODE_B;
+    B_tmr_output_struct.oc_idle_state = TRUE;
+    B_tmr_output_struct.oc_polarity = TMR_OUTPUT_ACTIVE_HIGH;
+    B_tmr_output_struct.oc_output_state = TRUE;
+
+    tmr_output_channel_config(TMR3, TMR_SELECT_CHANNEL_2, &B_tmr_output_struct); // guard sinyal kapatma farkı hep 600 olmalı ~5uS
+    tmr_channel_value_set(TMR3, TMR_SELECT_CHANNEL_2, B_pwm_period + TIMER_GUARD_DELTA);// guard duty
+
+    tmr_output_channel_config(TMR3, TMR_SELECT_CHANNEL_4, &B_tmr_output_struct);
+    tmr_channel_value_set(TMR3, TMR_SELECT_CHANNEL_4, B_pwm_period);  // pwm duty
+
+    tmr_input_default_para_init(&B_tmr_input_config_struct);
+    B_tmr_input_config_struct.input_channel_select = TMR_SELECT_CHANNEL_1;
+    B_tmr_input_config_struct.input_mapped_select = TMR_CC_CHANNEL_MAPPED_DIRECT;
+    B_tmr_input_config_struct.input_polarity_select = TMR_INPUT_FALLING_EDGE;
+    tmr_input_channel_init(TMR3, &B_tmr_input_config_struct, TMR_CHANNEL_INPUT_DIV_1);
+
+    tmr_trigger_input_select(TMR3, TMR_SUB_INPUT_SEL_C1DF1);
+
+    tmr_sub_mode_select(TMR3, TMR_SUB_RESET_MODE);
+
+    tmr_input_channel_filter_set(TMR3, TMR_SELECT_CHANNEL_1, 12); //12 => ~1uS digital filter 128 cycle
+
+    tmr_interrupt_enable(TMR3, TMR_OVF_INT, TRUE);
+    nvic_irq_enable(TMR3_GLOBAL_IRQn, 2, 0);
+
+    tmr_output_enable(TMR3, TRUE);
+    tmr_counter_enable(TMR3, TRUE);
+
+    /*********************************/
+
     Modbus_Init();
 
-    eMB_AddReadWriteReg(&set_pwm_period, 1, 1);
-    eMB_AddReadWriteReg(&pwm_period, 2, 1);
-    eMB_AddReadWriteReg(&timer_period, 3, 1);
+    eMB_AddReadWriteReg(&A_set_pwm_period, 1, 1);
+    eMB_AddReadWriteReg(&A_pwm_period, 2, 1);
+    eMB_AddReadWriteReg(&A_timer_period, 3, 1);
 
+    eMB_AddReadWriteReg(&B_set_pwm_period, 11, 1);
+    eMB_AddReadWriteReg(&B_pwm_period, 12, 1);
+    eMB_AddReadWriteReg(&B_timer_period, 13, 1);
     /* init usart1 */
     uart_print_init(115200);
 
@@ -220,27 +299,50 @@ int main(void)
     vTaskStartScheduler();
 }
 
+
+void TMR3_GLOBAL_IRQHandler(void)
+{
+    if(tmr_flag_get(TMR3, TMR_TRIGGER_FLAG) != RESET)
+    {
+        tmr_flag_clear(TMR3, TMR_TRIGGER_FLAG);
+        tmr_flag_clear(TMR3, TMR_OVF_FLAG);
+        if(B_timer_period > TIMER_PERIOD_MIN)
+        {
+            B_timer_period--;
+        }
+    }
+    if(tmr_flag_get(TMR3, TMR_OVF_FLAG) != RESET)
+    {
+        tmr_flag_clear(TMR3, TMR_OVF_FLAG);
+        if(B_timer_period < TIMER_PERIOD_MAX)
+        {
+            B_timer_period++;
+        }
+    }
+    tmr_period_value_set(TMR3, B_timer_period);
+}
+
 void TMR1_BRK_OVF_TRG_HALL_IRQHandler(void)
 {
     if(tmr_flag_get(TMR1, TMR_TRIGGER_FLAG) != RESET)
     {
         tmr_flag_clear(TMR1, TMR_TRIGGER_FLAG);
         tmr_flag_clear(TMR1, TMR_OVF_FLAG);
-        if(timer_period > TIMER_PERIOD_MIN)
+        if(A_timer_period > TIMER_PERIOD_MIN)
         {
-            timer_period--;
+            A_timer_period--;
         }
     }
     if(tmr_flag_get(TMR1, TMR_OVF_FLAG) != RESET)
     {
         tmr_flag_clear(TMR1, TMR_OVF_FLAG);
-        if(timer_period < TIMER_PERIOD_MAX)
+        if(A_timer_period < TIMER_PERIOD_MAX)
         {
-            timer_period++;
+            A_timer_period++;
         }
     }
     at32_led_toggle(LED2);
-    tmr_period_value_set(TMR1, timer_period);
+    tmr_period_value_set(TMR1, A_timer_period);
 }
 
 /* led2 task function */
@@ -252,26 +354,50 @@ void led2_task_function(void *pvParameters)
         at32_led_toggle(LED2);
         vTaskDelay(1);
 
-        if(set_pwm_period < SET_PWM_MIN)
+        if(A_set_pwm_period < SET_PWM_MIN)
         {
-            set_pwm_period = SET_PWM_MIN;
+            A_set_pwm_period = SET_PWM_MIN;
         }
-        if(set_pwm_period > SET_PWM_MAX)
+        if(A_set_pwm_period > SET_PWM_MAX)
         {
-            set_pwm_period = SET_PWM_MAX;
+            A_set_pwm_period = SET_PWM_MAX;
         }
 
-        if(pwm_period > set_pwm_period)
+        if(A_pwm_period > A_set_pwm_period)
         {
-            pwm_period--;
-            tmr_channel_value_set(TMR1, TMR_SELECT_CHANNEL_2, pwm_period + TIMER_GUARD_DELTA);
-            tmr_channel_value_set(TMR1, TMR_SELECT_CHANNEL_3, pwm_period);
+            A_pwm_period--;
+            tmr_channel_value_set(TMR1, TMR_SELECT_CHANNEL_2, A_pwm_period + TIMER_GUARD_DELTA);
+            tmr_channel_value_set(TMR1, TMR_SELECT_CHANNEL_3, A_pwm_period);
         }
-        else if(pwm_period < set_pwm_period)
+        else if(A_pwm_period < A_set_pwm_period)
         {
-            pwm_period++;
-            tmr_channel_value_set(TMR1, TMR_SELECT_CHANNEL_2, pwm_period + TIMER_GUARD_DELTA);
-            tmr_channel_value_set(TMR1, TMR_SELECT_CHANNEL_3, pwm_period);
+            A_pwm_period++;
+            tmr_channel_value_set(TMR1, TMR_SELECT_CHANNEL_2, A_pwm_period + TIMER_GUARD_DELTA);
+            tmr_channel_value_set(TMR1, TMR_SELECT_CHANNEL_3, A_pwm_period);
+        }
+
+        //////////////////////////////
+
+        if(B_set_pwm_period < SET_PWM_MIN)
+        {
+            B_set_pwm_period = SET_PWM_MIN;
+        }
+        if(B_set_pwm_period > SET_PWM_MAX)
+        {
+            B_set_pwm_period = SET_PWM_MAX;
+        }
+
+        if(B_pwm_period > B_set_pwm_period)
+        {
+            B_pwm_period--;
+            tmr_channel_value_set(TMR3, TMR_SELECT_CHANNEL_2, B_pwm_period + TIMER_GUARD_DELTA);
+            tmr_channel_value_set(TMR3, TMR_SELECT_CHANNEL_4, B_pwm_period);
+        }
+        else if(B_pwm_period < B_set_pwm_period)
+        {
+            B_pwm_period++;
+            tmr_channel_value_set(TMR3, TMR_SELECT_CHANNEL_2, B_pwm_period + TIMER_GUARD_DELTA);
+            tmr_channel_value_set(TMR3, TMR_SELECT_CHANNEL_4, B_pwm_period);
         }
         //printf("LEd_2 Task.\r\n");
     }
