@@ -73,7 +73,7 @@ typedef enum
 #define LED2_GPIO                        GPIOA
 #define LED2_GPIO_CRM_CLK                CRM_GPIOA_PERIPH_CLOCK
 
-#define LED3_PIN                         GPIO_PINS_1
+#define LED3_PIN                         GPIO_PINS_13
 #define LED3_GPIO                        GPIOA
 #define LED3_GPIO_CRM_CLK                CRM_GPIOA_PERIPH_CLOCK
 
