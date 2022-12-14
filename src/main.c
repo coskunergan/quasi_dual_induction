@@ -51,7 +51,7 @@ void modbus_task_function(void *pvParameters);
   * @param  none
   * @retval none
   */
-static uint16_t temp = 0x1234;
+
 crm_clocks_freq_type crm_clocks_freq_struct = {0};
 gpio_init_type gpio_init_struct = {0};
 tmr_output_config_type tmr_output_struct;
@@ -59,9 +59,15 @@ tmr_input_config_type tmr_input_config_struct;
 tmr_brkdt_config_type tmr_brkdt_config_struct = {0};
 
 #define TIMER_PERIOD_MAX 6650 // ~18KHz
-#define TIMER_PERIOD_MIN 2000
+#define TIMER_PERIOD_MIN 3000 // ~40KHz
+#define TIMER_GUARD_DELTA 600
 
-static uint16_t timer_period = TIMER_PERIOD_MAX; 
+#define SET_PWM_MAX 2000
+#define SET_PWM_MIN 0
+
+static uint16_t timer_period = TIMER_PERIOD_MAX;
+static uint16_t pwm_period = 0;
+static uint16_t set_pwm_period = 0;
 
 int main(void)
 {
@@ -115,20 +121,6 @@ int main(void)
     gpio_pin_mux_config(GPIOA, GPIO_PINS_SOURCE9, GPIO_MUX_2);
     gpio_pin_mux_config(GPIOA, GPIO_PINS_SOURCE10, GPIO_MUX_2);
 
-    /* hang mode test
-      1/tmr1 is configured as master timer:
-       - toggle mode is used
-
-      2/tmr1 is configured as slave timer for an external trigger connected
-       to tmr1 ti2 pin (tmr1 ch2 configured as input pin):
-       - the tmr1 c2if2 is used as trigger input
-       - rising edge is used to start and stop the tmr1: hang mode.
-
-      * the timxclk is fixed to 120 mhz, the prescaler is equal to 2 so the tmrx clock
-        counter is equal to 40 mhz.
-        tmrx frequency = tmrx clock counter/ (2*(timx_period + 1)) = 333.33 khz.
-    */
-
     tmr_base_init(TMR1, timer_period, 0);
     tmr_cnt_dir_set(TMR1, TMR_COUNT_UP);
     tmr_clock_source_div_set(TMR1, TMR_CLOCK_DIV1);
@@ -138,15 +130,12 @@ int main(void)
     tmr_output_struct.oc_idle_state = TRUE;
     tmr_output_struct.oc_polarity = TMR_OUTPUT_ACTIVE_HIGH;
     tmr_output_struct.oc_output_state = TRUE;
-    // tmr_output_struct.occ_output_state = FALSE;
-    // tmr_output_struct.occ_polarity = TMR_OUTPUT_ACTIVE_HIGH;
-    // tmr_output_struct.occ_idle_state = FALSE;
 
     tmr_output_channel_config(TMR1, TMR_SELECT_CHANNEL_2, &tmr_output_struct); // gard sinyal kapatma farkı hep 600 olmalı ~5uS
-    tmr_channel_value_set(TMR1, TMR_SELECT_CHANNEL_2, 1600);// guard duty
+    tmr_channel_value_set(TMR1, TMR_SELECT_CHANNEL_2, pwm_period + TIMER_GUARD_DELTA);// guard duty
 
     tmr_output_channel_config(TMR1, TMR_SELECT_CHANNEL_3, &tmr_output_struct);
-    tmr_channel_value_set(TMR1, TMR_SELECT_CHANNEL_3, 1000);  // pwm duty
+    tmr_channel_value_set(TMR1, TMR_SELECT_CHANNEL_3, pwm_period);  // pwm duty
 
     tmr_input_default_para_init(&tmr_input_config_struct);
     tmr_input_config_struct.input_channel_select = TMR_SELECT_CHANNEL_1;
@@ -161,7 +150,6 @@ int main(void)
     tmr_input_channel_filter_set(TMR1, TMR_SELECT_CHANNEL_1, 12); //12 => ~1uS digital filter 128 cycle
 
     tmr_interrupt_enable(TMR1, TMR_OVF_INT, TRUE);
-    //tmr_interrupt_enable(TMR1, TMR_TRIGGER_INT, TRUE); // sadece trigger int
     nvic_irq_enable(TMR1_BRK_OVF_TRG_HALL_IRQn, 0, 0);
 
     tmr_output_enable(TMR1, TRUE);
@@ -171,7 +159,9 @@ int main(void)
 
     Modbus_Init();
 
-    eMB_AddReadWriteReg(&temp, 1, 1);
+    eMB_AddReadWriteReg(&set_pwm_period, 1, 1);
+    eMB_AddReadWriteReg(&pwm_period, 2, 1);
+    eMB_AddReadWriteReg(&timer_period, 3, 1);
 
     /* init usart1 */
     uart_print_init(115200);
@@ -180,19 +170,19 @@ int main(void)
     taskENTER_CRITICAL();
 
     /* create led2 task */
-    // if(xTaskCreate((TaskFunction_t)led2_task_function,
-    //                (const char *)"LED2_task",
-    //                (uint16_t)512,
-    //                (void *)NULL,
-    //                (UBaseType_t)2,
-    //                (TaskHandle_t *)&led2_handler) != pdPASS)
-    // {
-    //     printf("LED2 task could not be created as there was insufficient heap memory remaining.\r\n");
-    // }
-    // else
-    // {
-    //     printf("LED2 task was created successfully.\r\n");
-    // }
+    if(xTaskCreate((TaskFunction_t)led2_task_function,
+                   (const char *)"LED2_task",
+                   (uint16_t)512,
+                   (void *)NULL,
+                   (UBaseType_t)2,
+                   (TaskHandle_t *)&led2_handler) != pdPASS)
+    {
+        printf("LED2 task could not be created as there was insufficient heap memory remaining.\r\n");
+    }
+    else
+    {
+        printf("LED2 task was created successfully.\r\n");
+    }
     /* create led3 task */
     if(xTaskCreate((TaskFunction_t)led3_task_function,
                    (const char *)"LED3_task",
@@ -209,19 +199,19 @@ int main(void)
     }
 
     /* create modbus task */
-    // if(xTaskCreate((TaskFunction_t)modbus_task_function,
-    //                (const char *)"Modbus_task",
-    //                (uint16_t)512,
-    //                (void *)NULL,
-    //                (UBaseType_t)0,// yüksek olan öncelikli !!!
-    //                (TaskHandle_t *)&modbus_handler) != pdPASS)
-    // {
-    //     printf("Modbus task could not be created as there was insufficient heap memory remaining.\r\n");
-    // }
-    // else
-    // {
-    //     printf("Modbus task was created successfully.\r\n");
-    // }
+    if(xTaskCreate((TaskFunction_t)modbus_task_function,
+                   (const char *)"Modbus_task",
+                   (uint16_t)512,
+                   (void *)NULL,
+                   (UBaseType_t)0,// yüksek olan öncelikli !!!
+                   (TaskHandle_t *)&modbus_handler) != pdPASS)
+    {
+        printf("Modbus task could not be created as there was insufficient heap memory remaining.\r\n");
+    }
+    else
+    {
+        printf("Modbus task was created successfully.\r\n");
+    }
 
     /* exit critical */
     taskEXIT_CRITICAL();
@@ -239,8 +229,7 @@ void TMR1_BRK_OVF_TRG_HALL_IRQHandler(void)
         if(timer_period > TIMER_PERIOD_MIN)
         {
             timer_period--;
-        }        
-        
+        }
     }
     if(tmr_flag_get(TMR1, TMR_OVF_FLAG) != RESET)
     {
@@ -248,11 +237,10 @@ void TMR1_BRK_OVF_TRG_HALL_IRQHandler(void)
         if(timer_period < TIMER_PERIOD_MAX)
         {
             timer_period++;
-        }        
+        }
     }
-    at32_led_toggle(LED2);    
+    at32_led_toggle(LED2);
     tmr_period_value_set(TMR1, timer_period);
-    //tmr_event_sw_trigger(TMR1, TMR_TRIGGER_SWTRIG);
 }
 
 /* led2 task function */
@@ -261,9 +249,30 @@ void led2_task_function(void *pvParameters)
     printf("LEd_2 Task Start.\r\n");
     while(1)
     {
-//        at32_led_toggle(LED2);
-        vTaskDelay(100);
-        //tmr_event_sw_trigger(TMR1, TMR_C1_SWTRIG);
+        at32_led_toggle(LED2);
+        vTaskDelay(1);
+
+        if(set_pwm_period < SET_PWM_MIN)
+        {
+            set_pwm_period = SET_PWM_MIN;
+        }
+        if(set_pwm_period > SET_PWM_MAX)
+        {
+            set_pwm_period = SET_PWM_MAX;
+        }
+
+        if(pwm_period > set_pwm_period)
+        {
+            pwm_period--;
+            tmr_channel_value_set(TMR1, TMR_SELECT_CHANNEL_2, pwm_period + TIMER_GUARD_DELTA);
+            tmr_channel_value_set(TMR1, TMR_SELECT_CHANNEL_3, pwm_period);
+        }
+        else if(pwm_period < set_pwm_period)
+        {
+            pwm_period++;
+            tmr_channel_value_set(TMR1, TMR_SELECT_CHANNEL_2, pwm_period + TIMER_GUARD_DELTA);
+            tmr_channel_value_set(TMR1, TMR_SELECT_CHANNEL_3, pwm_period);
+        }
         //printf("LEd_2 Task.\r\n");
     }
 }
@@ -275,21 +284,21 @@ void led3_task_function(void *pvParameters)
     while(1)
     {
         at32_led_toggle(LED3);
-        for(volatile uint32_t t = 0; t < 200; t++)
-        {
-            __NOP();
-        }
-        at32_led_toggle(LED3);
-        for(volatile uint32_t t = 0; t < 200; t++)
-        {
-            __NOP();
-        }
-        at32_led_toggle(LED3);
-        for(volatile uint32_t t = 0; t < 200; t++)
-        {
-            __NOP();
-        }
-        //vTaskDelay(1);
+        // for(volatile uint32_t t = 0; t < 200; t++)
+        // {
+        //     __NOP();
+        // }
+        // at32_led_toggle(LED3);
+        // for(volatile uint32_t t = 0; t < 200; t++)
+        // {
+        //     __NOP();
+        // }
+        // at32_led_toggle(LED3);
+        // for(volatile uint32_t t = 0; t < 200; t++)
+        // {
+        //     __NOP();
+        // }
+        vTaskDelay(100);
         //printf("LEd_1 Task.\r\n");
     }
 }
