@@ -78,6 +78,9 @@ static uint16_t B_timer_period = TIMER_PERIOD_MAX;
 static uint16_t B_pwm_period = 0;
 static uint16_t B_set_pwm_period = 0;
 
+static uint16_t start_duty = 0;
+static uint16_t start_period = 0;
+
 int main(void)
 {
     for(volatile uint32_t t = 0; t < 500000; t++) //~1sec
@@ -141,10 +144,10 @@ int main(void)
     A_tmr_output_struct.oc_output_state = TRUE;
 
     tmr_output_channel_config(TMR1, TMR_SELECT_CHANNEL_2, &A_tmr_output_struct); // guard sinyal kapatma farkı hep 600 olmalı ~5uS
-    tmr_channel_value_set(TMR1, TMR_SELECT_CHANNEL_2, A_pwm_period + TIMER_GUARD_DELTA);// guard duty
+    tmr_channel_value_set(TMR1, TMR_SELECT_CHANNEL_2, A_pwm_period + TIMER_GUARD_DELTA); // guard duty
 
     tmr_output_channel_config(TMR1, TMR_SELECT_CHANNEL_3, &A_tmr_output_struct);
-    tmr_channel_value_set(TMR1, TMR_SELECT_CHANNEL_3, A_pwm_period);  // pwm duty
+    tmr_channel_value_set(TMR1, TMR_SELECT_CHANNEL_3, A_pwm_period); // pwm duty
 
     tmr_input_default_para_init(&A_tmr_input_config_struct);
     A_tmr_input_config_struct.input_channel_select = TMR_SELECT_CHANNEL_1;
@@ -238,6 +241,9 @@ int main(void)
     eMB_AddReadWriteReg(&A_set_pwm_period, 1, 1);
     eMB_AddReadWriteReg(&A_pwm_period, 2, 1);
     eMB_AddReadWriteReg(&A_timer_period, 3, 1);
+
+    eMB_AddReadWriteReg(&start_duty, 5, 1);
+    eMB_AddReadWriteReg(&start_period, 6, 1);
 
     eMB_AddReadWriteReg(&B_set_pwm_period, 11, 1);
     eMB_AddReadWriteReg(&B_pwm_period, 12, 1);
@@ -353,7 +359,25 @@ void led2_task_function(void *pvParameters)
     {
         at32_led_toggle(LED2);
         vTaskDelay(1);
-
+        /*************************************/
+        /*************************************/
+        /*************************************/
+        if(start_duty > SET_PWM_MAX / 4)
+        {
+            start_duty = SET_PWM_MAX / 4;
+        }
+        /*************************************/
+        if(start_period > TIMER_PERIOD_MAX)
+        {
+            start_period = TIMER_PERIOD_MAX;
+        }
+        else if(start_period < TIMER_PERIOD_MIN)
+        {
+            start_period = TIMER_PERIOD_MIN;
+        }
+        /*************************************/
+        /*************************************/
+        /*************************************/
         if(A_set_pwm_period < SET_PWM_MIN)
         {
             A_set_pwm_period = SET_PWM_MIN;
@@ -362,7 +386,6 @@ void led2_task_function(void *pvParameters)
         {
             A_set_pwm_period = SET_PWM_MAX;
         }
-
         if(A_pwm_period > A_set_pwm_period)
         {
             A_pwm_period--;
@@ -371,12 +394,19 @@ void led2_task_function(void *pvParameters)
         }
         else if(A_pwm_period < A_set_pwm_period)
         {
+            if(A_pwm_period == 0)
+            {
+                A_pwm_period = start_duty;
+                A_timer_period = start_period;
+            }
             A_pwm_period++;
             tmr_channel_value_set(TMR1, TMR_SELECT_CHANNEL_2, A_pwm_period + TIMER_GUARD_DELTA);
             tmr_channel_value_set(TMR1, TMR_SELECT_CHANNEL_3, A_pwm_period);
         }
 
-        //////////////////////////////
+        /*************************************/
+        /*************************************/
+        /*************************************/
 
         if(B_set_pwm_period < SET_PWM_MIN)
         {
@@ -395,11 +425,15 @@ void led2_task_function(void *pvParameters)
         }
         else if(B_pwm_period < B_set_pwm_period)
         {
+            if(B_pwm_period == 0)
+            {
+                B_pwm_period = start_duty;
+                B_timer_period = start_period;
+            }
             B_pwm_period++;
             tmr_channel_value_set(TMR3, TMR_SELECT_CHANNEL_2, B_pwm_period + TIMER_GUARD_DELTA);
             tmr_channel_value_set(TMR3, TMR_SELECT_CHANNEL_4, B_pwm_period);
         }
-        //printf("LEd_2 Task.\r\n");
     }
 }
 
