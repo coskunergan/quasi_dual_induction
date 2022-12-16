@@ -64,7 +64,7 @@ void TMR3_GLOBAL_IRQHandler(void);
 void TMR1_BRK_OVF_TRG_HALL_IRQHandler(void);
 
 #define TIMER_PERIOD_MAX 6650 // ~18KHz
-#define TIMER_PERIOD_MIN 3000 // ~40KHz
+#define TIMER_PERIOD_MIN 2800 // ~40KHz
 #define TIMER_GUARD_DELTA 600
 
 #define SET_PWM_MAX 2000
@@ -73,13 +73,20 @@ void TMR1_BRK_OVF_TRG_HALL_IRQHandler(void);
 static uint16_t A_timer_period = TIMER_PERIOD_MAX;
 static uint16_t A_pwm_period = 0;
 static uint16_t A_set_pwm_period = 0;
+static uint16_t A_timer_sub_trigger = 0;
+static uint16_t A_timer_sub_period = 0;
 
 static uint16_t B_timer_period = TIMER_PERIOD_MAX;
 static uint16_t B_pwm_period = 0;
 static uint16_t B_set_pwm_period = 0;
+static uint16_t B_timer_sub_trigger = 0;
+static uint16_t B_timer_sub_period = 0;
 
 static uint16_t start_duty = 0;
 static uint16_t start_period = 0;
+
+static uint16_t A_try_count = 0;
+static uint16_t B_try_count = 0;
 
 int main(void)
 {
@@ -312,19 +319,15 @@ void TMR3_GLOBAL_IRQHandler(void)
     {
         tmr_flag_clear(TMR3, TMR_TRIGGER_FLAG);
         tmr_flag_clear(TMR3, TMR_OVF_FLAG);
-        if(B_timer_period > TIMER_PERIOD_MIN)
-        {
-            B_timer_period--;
-        }
+        B_timer_sub_trigger++;
     }
     if(tmr_flag_get(TMR3, TMR_OVF_FLAG) != RESET)
     {
         tmr_flag_clear(TMR3, TMR_OVF_FLAG);
-        if(B_timer_period < TIMER_PERIOD_MAX)
-        {
-            B_timer_period++;
-        }
+        B_timer_sub_period++;
     }
+    tmr_channel_value_set(TMR3, TMR_SELECT_CHANNEL_2, B_pwm_period + TIMER_GUARD_DELTA);
+    tmr_channel_value_set(TMR3, TMR_SELECT_CHANNEL_4, B_pwm_period);
     tmr_period_value_set(TMR3, B_timer_period);
 }
 
@@ -334,20 +337,15 @@ void TMR1_BRK_OVF_TRG_HALL_IRQHandler(void)
     {
         tmr_flag_clear(TMR1, TMR_TRIGGER_FLAG);
         tmr_flag_clear(TMR1, TMR_OVF_FLAG);
-        if(A_timer_period > TIMER_PERIOD_MIN)
-        {
-            A_timer_period--;
-        }
+        A_timer_sub_trigger++;
     }
     if(tmr_flag_get(TMR1, TMR_OVF_FLAG) != RESET)
     {
         tmr_flag_clear(TMR1, TMR_OVF_FLAG);
-        if(A_timer_period < TIMER_PERIOD_MAX)
-        {
-            A_timer_period++;
-        }
+        A_timer_sub_period++;
     }
-    at32_led_toggle(LED2);
+    tmr_channel_value_set(TMR1, TMR_SELECT_CHANNEL_2, A_pwm_period + TIMER_GUARD_DELTA);
+    tmr_channel_value_set(TMR1, TMR_SELECT_CHANNEL_3, A_pwm_period);
     tmr_period_value_set(TMR1, A_timer_period);
 }
 
@@ -359,6 +357,70 @@ void led2_task_function(void *pvParameters)
     {
         at32_led_toggle(LED2);
         vTaskDelay(1);
+        /*************************************/
+        /*************************************/
+        /*************************************/
+        if(A_timer_sub_trigger == 0)
+        {
+            if(A_try_count)
+            {
+                if(--A_try_count == 0)
+                {
+                    A_set_pwm_period = 0;
+                }
+            }
+        }
+        else
+        {
+            A_try_count = 100;
+        }
+        /*************************************/
+        if(B_timer_sub_trigger == 0)
+        {
+            if(B_try_count)
+            {
+                if(--B_try_count == 0)
+                {
+                    B_set_pwm_period = 0;
+                }
+            }
+        }
+        else
+        {
+            B_try_count = 100;
+        }
+        /*************************************/
+        if(A_timer_sub_trigger > A_timer_sub_period)
+        {
+            if(A_timer_period > TIMER_PERIOD_MIN)
+            {
+                A_timer_period--;
+            }
+        }
+        else
+        {
+            if(A_timer_period < TIMER_PERIOD_MAX)
+            {
+                A_timer_period++;
+            }
+        }
+        A_timer_sub_trigger = A_timer_sub_period = 0;
+        /*************************************/
+        if(B_timer_sub_trigger > B_timer_sub_period)
+        {
+            if(B_timer_period > TIMER_PERIOD_MIN)
+            {
+                B_timer_period--;
+            }
+        }
+        else
+        {
+            if(B_timer_period < TIMER_PERIOD_MAX)
+            {
+                B_timer_period++;
+            }
+        }
+        B_timer_sub_trigger = B_timer_sub_period = 0;
         /*************************************/
         /*************************************/
         /*************************************/
@@ -378,10 +440,7 @@ void led2_task_function(void *pvParameters)
         /*************************************/
         /*************************************/
         /*************************************/
-        if(A_set_pwm_period < SET_PWM_MIN)
-        {
-            A_set_pwm_period = SET_PWM_MIN;
-        }
+
         if(A_set_pwm_period > SET_PWM_MAX)
         {
             A_set_pwm_period = SET_PWM_MAX;
@@ -389,8 +448,10 @@ void led2_task_function(void *pvParameters)
         if(A_pwm_period > A_set_pwm_period)
         {
             A_pwm_period--;
-            tmr_channel_value_set(TMR1, TMR_SELECT_CHANNEL_2, A_pwm_period + TIMER_GUARD_DELTA);
-            tmr_channel_value_set(TMR1, TMR_SELECT_CHANNEL_3, A_pwm_period);
+            if(A_set_pwm_period == 0)
+            {
+                A_pwm_period = 0;
+            }
         }
         else if(A_pwm_period < A_set_pwm_period)
         {
@@ -398,20 +459,15 @@ void led2_task_function(void *pvParameters)
             {
                 A_pwm_period = start_duty;
                 A_timer_period = start_period;
+                A_try_count = 100; // 100mSn
             }
             A_pwm_period++;
-            tmr_channel_value_set(TMR1, TMR_SELECT_CHANNEL_2, A_pwm_period + TIMER_GUARD_DELTA);
-            tmr_channel_value_set(TMR1, TMR_SELECT_CHANNEL_3, A_pwm_period);
         }
 
         /*************************************/
         /*************************************/
         /*************************************/
 
-        if(B_set_pwm_period < SET_PWM_MIN)
-        {
-            B_set_pwm_period = SET_PWM_MIN;
-        }
         if(B_set_pwm_period > SET_PWM_MAX)
         {
             B_set_pwm_period = SET_PWM_MAX;
@@ -420,8 +476,10 @@ void led2_task_function(void *pvParameters)
         if(B_pwm_period > B_set_pwm_period)
         {
             B_pwm_period--;
-            tmr_channel_value_set(TMR3, TMR_SELECT_CHANNEL_2, B_pwm_period + TIMER_GUARD_DELTA);
-            tmr_channel_value_set(TMR3, TMR_SELECT_CHANNEL_4, B_pwm_period);
+            if(B_set_pwm_period == 0)
+            {
+                B_pwm_period = 0;
+            }
         }
         else if(B_pwm_period < B_set_pwm_period)
         {
@@ -429,10 +487,9 @@ void led2_task_function(void *pvParameters)
             {
                 B_pwm_period = start_duty;
                 B_timer_period = start_period;
+                B_try_count = 100; // 100mSn
             }
             B_pwm_period++;
-            tmr_channel_value_set(TMR3, TMR_SELECT_CHANNEL_2, B_pwm_period + TIMER_GUARD_DELTA);
-            tmr_channel_value_set(TMR3, TMR_SELECT_CHANNEL_4, B_pwm_period);
         }
     }
 }
