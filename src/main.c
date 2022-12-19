@@ -84,9 +84,11 @@ static uint16_t start_period = 0;
 static uint16_t A_stabil_count = 0;
 static uint16_t B_stabil_count = 0;
 
+static uint16_t Duty_Ramp_Value = 0;
+
 int main(void)
 {
-    for(volatile uint32_t t = 0; t < 500000; t++) //~1sec
+    for(volatile uint32_t t = 0; t < 900000; t++) //~1sec
     {
         __NOP();
     }
@@ -160,7 +162,7 @@ int main(void)
 
     tmr_trigger_input_select(TMR1, TMR_SUB_INPUT_SEL_C1DF1);
 
-    tmr_sub_mode_select(TMR1, TMR_SUB_RESET_MODE);
+    tmr_sub_mode_select(TMR1, TMR_SUB_MODE_DIABLE);
 
     tmr_input_channel_filter_set(TMR1, TMR_SELECT_CHANNEL_1, 12); //12 => ~1uS digital filter 128 cycle
 
@@ -227,7 +229,7 @@ int main(void)
 
     tmr_trigger_input_select(TMR3, TMR_SUB_INPUT_SEL_C1DF1);
 
-    tmr_sub_mode_select(TMR3, TMR_SUB_RESET_MODE);
+    tmr_sub_mode_select(TMR3, TMR_SUB_MODE_DIABLE);
 
     tmr_input_channel_filter_set(TMR3, TMR_SELECT_CHANNEL_1, 12); //12 => ~1uS digital filter 128 cycle
 
@@ -247,6 +249,7 @@ int main(void)
 
     eMB_AddReadWriteReg(&start_duty, 5, 1);
     eMB_AddReadWriteReg(&start_period, 6, 1);
+    eMB_AddReadWriteReg(&Duty_Ramp_Value, 7, 1);
 
     eMB_AddReadWriteReg(&B_set_pwm_period, 11, 1);
     eMB_AddReadWriteReg(&B_pwm_period, 12, 1);
@@ -315,11 +318,19 @@ void TMR3_GLOBAL_IRQHandler(void)
     {
         tmr_flag_clear(TMR3, TMR_TRIGGER_FLAG);
         tmr_flag_clear(TMR3, TMR_OVF_FLAG);
-        B_stabil_count++;
     }
     if(tmr_flag_get(TMR3, TMR_OVF_FLAG) != RESET)
     {
         tmr_flag_clear(TMR3, TMR_OVF_FLAG);
+        if(B_stabil_count)
+        {
+            if(--B_stabil_count == 0)
+            {
+                B_timer_period = TIMER_PERIOD_MAX;
+                B_pwm_period += Duty_Ramp_Value;
+                tmr_sub_mode_select(TMR3, TMR_SUB_RESET_MODE);
+            }
+        }
     }
     tmr_channel_value_set(TMR3, TMR_SELECT_CHANNEL_2, B_pwm_period + TIMER_GUARD_DELTA);
     tmr_channel_value_set(TMR3, TMR_SELECT_CHANNEL_4, B_pwm_period);
@@ -332,11 +343,19 @@ void TMR1_BRK_OVF_TRG_HALL_IRQHandler(void)
     {
         tmr_flag_clear(TMR1, TMR_TRIGGER_FLAG);
         tmr_flag_clear(TMR1, TMR_OVF_FLAG);
-        A_stabil_count++;
     }
     if(tmr_flag_get(TMR1, TMR_OVF_FLAG) != RESET)
     {
         tmr_flag_clear(TMR1, TMR_OVF_FLAG);
+        if(A_stabil_count)
+        {
+            if(--A_stabil_count == 0)
+            {
+                A_timer_period = TIMER_PERIOD_MAX;
+                A_pwm_period += Duty_Ramp_Value;
+                tmr_sub_mode_select(TMR1, TMR_SUB_RESET_MODE);
+            }
+        }
     }
     tmr_channel_value_set(TMR1, TMR_SELECT_CHANNEL_2, A_pwm_period + TIMER_GUARD_DELTA);
     tmr_channel_value_set(TMR1, TMR_SELECT_CHANNEL_3, A_pwm_period);
@@ -351,16 +370,6 @@ void led2_task_function(void *pvParameters)
     {
         at32_led_toggle(LED2);
         vTaskDelay(1);
-        if(A_stabil_count >  15)
-        {
-            A_timer_period = TIMER_PERIOD_MAX;
-        }
-        A_stabil_count = 0;
-        if(B_stabil_count >  15)
-        {
-            B_timer_period = TIMER_PERIOD_MAX;
-        }
-        B_stabil_count = 0;        
         /*************************************/
         /*************************************/
         /*************************************/
@@ -392,6 +401,8 @@ void led2_task_function(void *pvParameters)
             {
                 A_pwm_period = 0;
                 A_timer_period = TIMER_PERIOD_MAX;
+                A_stabil_count = 0;
+                tmr_sub_mode_select(TMR1, TMR_SUB_MODE_DIABLE);
             }
         }
         else if(A_pwm_period < A_set_pwm_period)
@@ -400,6 +411,7 @@ void led2_task_function(void *pvParameters)
             {
                 A_pwm_period = start_duty;
                 A_timer_period = start_period;
+                A_stabil_count = 128;
             }
             A_pwm_period++;
         }
@@ -420,6 +432,8 @@ void led2_task_function(void *pvParameters)
             {
                 B_pwm_period = 0;
                 B_timer_period = TIMER_PERIOD_MAX;
+                B_stabil_count = 0;
+                tmr_sub_mode_select(TMR3, TMR_SUB_MODE_DIABLE);
             }
         }
         else if(B_pwm_period < B_set_pwm_period)
@@ -428,6 +442,7 @@ void led2_task_function(void *pvParameters)
             {
                 B_pwm_period = start_duty;
                 B_timer_period = start_period;
+                B_stabil_count = 128;
             }
             B_pwm_period++;
         }
