@@ -84,7 +84,7 @@ static uint16_t start_period = 0;
 static uint16_t A_stabil_count = 0;
 static uint16_t B_stabil_count = 0;
 
-static uint16_t Duty_Ramp_Value = 0;
+static uint16_t Duty_Ramp_Value = 10;
 
 int main(void)
 {
