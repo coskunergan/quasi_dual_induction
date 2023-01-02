@@ -73,6 +73,8 @@ void TMR1_BRK_OVF_TRG_HALL_IRQHandler(void);
 #define SET_PWM_MAX 2000
 #define SET_PWM_MIN 0
 
+static uint16_t rom_check_crc = 0xAA55;
+static uint16_t sw_version = 100; 
 static uint16_t A_pwm_period = PWM_PERIOD_MAX;
 static uint16_t A_pwm_duty = 0;
 static uint16_t A_set_pwm_period = 0;
@@ -242,6 +244,9 @@ int main(void)
     /*********************************/
 
     Modbus_Init();
+
+    eMB_AddReadOnlyReg(&rom_check_crc, 0, 1);
+    eMB_AddReadOnlyReg(&sw_version, 1, 1);
     
     eMB_AddReadOnlyReg(&A_pwm_period, 15, 1);
     eMB_AddReadOnlyReg(&B_pwm_period, 16, 1);
