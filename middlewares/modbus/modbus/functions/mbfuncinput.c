@@ -38,6 +38,7 @@
 #include "..\modbus\include\mbconfig.h"
 #include "..\modbus\include\mb.h"
 #include "..\modbus\include\mbframe.h"
+#include "..\modbus\include\mbfunc.h"
 #include "..\modbus\include\mbproto.h"
 
 /* ----------------------- Defines ------------------------------------------*/

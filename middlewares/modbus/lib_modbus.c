@@ -19,10 +19,8 @@ uint8_t ucSlaveID[16] = {0};
 
 uint8_t SleepAbortWhileTransmit = MB_FALSE;
 
-uint16_t   usRegInputStart = REG_INPUT_START;
-uint16_t   *usRegInputBuf[REG_INPUT_NREGS];
-uint16_t   usRegHoldingStart = REG_HOLDING_START;
-uint16_t   *usRegHoldingBuf[REG_HOLDING_NREGS];
+uint16_t *usRegInputBuf[REG_INPUT_NREGS + 1];
+uint16_t *usRegHoldingBuf[REG_HOLDING_NREGS + 1];
 
 /*********************************************************/
 /*********************************************************/
@@ -34,7 +32,7 @@ eMBErrorCode eMBRegInputCB(uint8_t *pucRegBuffer, uint16_t usAddress, uint16_t u
 
     if((usAddress >= REG_INPUT_START) && (usAddress + usNRegs <= REG_INPUT_START + REG_INPUT_NREGS))
     {
-        iRegIndex = (uint16_t)(usAddress - usRegInputStart);
+        iRegIndex = (uint16_t)(usAddress - REG_INPUT_START);
         while(usNRegs > 0)
         {
             if(usRegInputBuf[iRegIndex])
@@ -66,13 +64,9 @@ eMBErrorCode eMBRegHoldingCB(uint8_t *pucRegBuffer, uint16_t usAddress, uint16_t
     uint16_t temp;
     uint16_t iRegIndex;
 
-#if REG_HOLDING_START > 0
     if((usAddress >= REG_HOLDING_START) && (usAddress /*+ usNRegs*/ <= REG_HOLDING_START + REG_HOLDING_NREGS))
-#else
-    if(usAddress /*+ usNRegs*/ <= REG_HOLDING_START + REG_HOLDING_NREGS)
-#endif
     {
-        iRegIndex = (uint16_t)(usAddress - usRegHoldingStart);
+        iRegIndex = (uint16_t)(usAddress - REG_HOLDING_START);
         switch(eMode)
         {
             case MB_REG_READ:
@@ -159,7 +153,7 @@ eMBErrorCode eMB_AddReadOnlyReg(void *pucRegBuffer, uint16_t usAddress, uint16_t
     }
     else if((usAddress >= REG_INPUT_START) && (usAddress + usNRegs <= REG_INPUT_START + REG_INPUT_NREGS))
     {
-        iRegIndex = (uint16_t)(usAddress - usRegInputStart);
+        iRegIndex = (uint16_t)(usAddress - REG_INPUT_START + 1);
         //osKernelLock();
         while(usNRegs > 0)
         {
@@ -190,7 +184,7 @@ eMBErrorCode eMB_AddReadWriteReg(void *pucRegBuffer, uint16_t usAddress, uint16_
     }
     else if((usAddress >= REG_HOLDING_START) && (usAddress + usNRegs <= REG_HOLDING_START + REG_HOLDING_NREGS))
     {
-        iRegIndex = (uint16_t)(usAddress - usRegHoldingStart);
+        iRegIndex = (uint16_t)(usAddress - REG_HOLDING_START + 1);
         //osKernelLock();
         while(usNRegs > 0)
         {
@@ -215,7 +209,7 @@ eMBErrorCode eMB_AddReadWriteReg(void *pucRegBuffer, uint16_t usAddress, uint16_
 
 //    if((usAddress >= REG_INPUT_START) && (usAddress + usNRegs <= REG_INPUT_START + REG_INPUT_NREGS))
 //    {
-//        iRegIndex = (uint16_t)(usAddress - usRegInputStart);
+//        iRegIndex = (uint16_t)(usAddress - REG_INPUT_START);
 //        //osKernelLock();
 //        while(usNRegs > 0)
 //        {

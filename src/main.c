@@ -68,6 +68,7 @@ void TMR1_BRK_OVF_TRG_HALL_IRQHandler(void);
 #define TIMER_GUARD_DELTA 600
 
 #define PWM_START_DUTY    225
+#define DUTY_RAMP_VALUE   10
 
 #define SET_PWM_MAX 2000
 #define SET_PWM_MIN 0
@@ -80,12 +81,10 @@ static uint16_t B_pwm_period = PWM_PERIOD_MAX;
 static uint16_t B_pwm_duty = 0;
 static uint16_t B_set_pwm_period = 0;
 
-static uint16_t start_period = 0;
+static uint16_t start_period = 3300;
 
 static uint16_t A_stabil_count = 0;
 static uint16_t B_stabil_count = 0;
-
-static uint16_t Duty_Ramp_Value = 10;
 
 int main(void)
 {
@@ -243,18 +242,18 @@ int main(void)
     /*********************************/
 
     Modbus_Init();
+    
+    eMB_AddReadOnlyReg(&A_pwm_period, 15, 1);
+    eMB_AddReadOnlyReg(&B_pwm_period, 16, 1);
 
-    eMB_AddReadWriteReg(&A_set_pwm_period, 1, 1);
-    eMB_AddReadWriteReg(&A_pwm_duty, 2, 1);
-    eMB_AddReadWriteReg(&A_pwm_period, 3, 1);
+    eMB_AddReadOnlyReg(&A_set_pwm_period, 20, 1);
+    eMB_AddReadWriteReg(&A_set_pwm_period, 20, 1);
+    eMB_AddReadOnlyReg(&B_set_pwm_period, 21, 1);
+    eMB_AddReadWriteReg(&B_set_pwm_period, 21, 1);
 
-   // eMB_AddReadWriteReg(&start_duty, 5, 1);
-    eMB_AddReadWriteReg(&start_period, 6, 1);
-    eMB_AddReadWriteReg(&Duty_Ramp_Value, 7, 1);
-
-    eMB_AddReadWriteReg(&B_set_pwm_period, 11, 1);
-    eMB_AddReadWriteReg(&B_pwm_duty, 12, 1);
-    eMB_AddReadWriteReg(&B_pwm_period, 13, 1);
+    eMB_AddReadOnlyReg(&start_period, 46, 1);
+    eMB_AddReadWriteReg(&start_period, 46, 1);
+    
     /* init usart1 */
     uart_print_init(115200);
 
@@ -328,7 +327,7 @@ void TMR3_GLOBAL_IRQHandler(void)
             if(--B_stabil_count == 0)
             {
                 B_pwm_period = PWM_PERIOD_MAX;
-                B_pwm_duty += Duty_Ramp_Value;
+                B_pwm_duty += DUTY_RAMP_VALUE;
                 tmr_sub_mode_select(TMR3, TMR_SUB_RESET_MODE);
             }
         }
@@ -353,7 +352,7 @@ void TMR1_BRK_OVF_TRG_HALL_IRQHandler(void)
             if(--A_stabil_count == 0)
             {
                 A_pwm_period = PWM_PERIOD_MAX;
-                A_pwm_duty += Duty_Ramp_Value;
+                A_pwm_duty += DUTY_RAMP_VALUE;
                 tmr_sub_mode_select(TMR1, TMR_SUB_RESET_MODE);
             }
         }

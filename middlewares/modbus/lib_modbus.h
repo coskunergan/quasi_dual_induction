@@ -15,11 +15,11 @@ extern "C" {
 
 #include "at32f421.h"
 
-#define REG_INPUT_START                 ( 51 )
-#define REG_INPUT_NREGS                 ( 16 )
+#define REG_INPUT_START                 ( 0 )
+#define REG_INPUT_NREGS                 ( 51 )
 
 #define REG_HOLDING_START               ( 0 )
-#define REG_HOLDING_NREGS               ( 32 )
+#define REG_HOLDING_NREGS               ( 51 )
 
 #define BAUDRATE_ERROR_CORRECT          ( 0 ) // +-% percent 
 
