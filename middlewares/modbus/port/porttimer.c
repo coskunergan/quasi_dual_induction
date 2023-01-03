@@ -66,7 +66,7 @@ void vMBPortTimersTick(void)
 uint8_t xMBPortTimersInit(uint16_t usTim1Timerout50us)
 {
     MB_Timer_Count = 0;
-    MB_Timer_Period = usTim1Timerout50us >= 40 ? usTim1Timerout50us / 40 : 2;
+    MB_Timer_Period = usTim1Timerout50us >= 40 ? usTim1Timerout50us / 20 : 2;
     return MB_TRUE;
 }
 

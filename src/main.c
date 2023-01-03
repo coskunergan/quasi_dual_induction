@@ -90,7 +90,7 @@ static uint16_t B_stabil_count = 0;
 
 int main(void)
 {
-    for(volatile uint32_t t = 0; t < 900000; t++) //~1sec
+    for(volatile uint32_t t = 0; t < 2000000; t++) //~3sec
     {
         __NOP();
     }
@@ -260,7 +260,7 @@ int main(void)
     eMB_AddReadWriteReg(&start_period, 46, 1);
     
     /* init usart1 */
-    uart_print_init(115200);
+    uart_print_init(9600);
 
     /* enter critical */
     taskENTER_CRITICAL();
