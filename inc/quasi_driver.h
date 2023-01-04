@@ -17,11 +17,9 @@ private:
     long PI_Interger_Update(PI_Controller *pi, long setpoint, long measurement);	
 	
 public:
-	uint16_t *pulseperiod;
     uint16_t *pulsewidth;
     uint16_t setpower;
-    uint16_t activepower;
-    uint8_t magneticlevel;
+    uint16_t activepower;	
     uint8_t fanlevel;
 	quasi_driver();
 	void (*init)();
