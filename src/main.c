@@ -61,11 +61,6 @@ tmr_input_config_type A_tmr_input_config_struct;
 tmr_output_config_type B_tmr_output_struct;
 tmr_input_config_type B_tmr_input_config_struct;
 
-void TMR3_GLOBAL_IRQHandler(void);
-void TMR1_BRK_OVF_TRG_HALL_IRQHandler(void);
-void TMR1_CH_IRQHandler(void);
-void InitSystem(void);
-
 #define PWM_PERIOD_MAX 6650 // ~18KHz
 #define PWM_PERIOD_MIN 2800 // ~40KHz
 #define TIMER_GUARD_DELTA 600
@@ -88,11 +83,13 @@ typedef enum
 
 typedef union
 {
-    uint32_t Value;
+    uint32_t value;
     struct
     {
-        uint32_t burn_state  : 1;
-        uint32_t fail  : 1;
+        uint32_t pan_state  : 1;
+        uint32_t burn_state : 1;
+        uint32_t restart    : 1;
+        uint32_t fail       : 1;
     } bits;
 } System_Flags_t;
 
@@ -103,7 +100,7 @@ typedef struct
     uint16_t period;
     uint16_t count;
     uint16_t captured_period;
-    uint16_t mag_count;
+    uint16_t pulse_count;
     uint16_t dedect_period;
     Dedect_t dedect_state;
     System_Flags_t flags;
@@ -114,30 +111,29 @@ static System_t ChB;
 
 static uint16_t rom_check_crc = 0xAA55;
 static uint16_t sw_version = 100;
-
-static uint16_t start_period = 3300;
 static uint16_t pulse_dedect_with = 500;
 
-void InitSystem(void)
-{
-    ChA.set_duty = 0;
-    ChA.duty = 0;
-    ChA.count = 0;
-    ChA.mag_count = 0;
-    ChA.period = PWM_PERIOD_MAX;
-    ChA.dedect_state = IDLE;
-    ChA.dedect_period = PULSE_DEDECT_PERIOD;
-    ChA.flags.bits.burn_state = false;
+void TMR3_GLOBAL_IRQHandler(void);
+void TMR1_BRK_OVF_TRG_HALL_IRQHandler(void);
+void TMR1_CH_IRQHandler(void);
+void ch_init(System_t *Ch);
+void ch_control(System_t *Ch);
 
-    ChB.set_duty = 0;
-    ChB.duty = 0;
-    ChB.count = 0;
-    ChB.mag_count = 0;
-    ChB.period = PWM_PERIOD_MAX;
-    ChB.dedect_state = IDLE;
-    ChB.dedect_period = PULSE_DEDECT_PERIOD / 2;
-    ChB.flags.bits.burn_state = false;
+/*********************************/
+
+void ch_init(System_t *Ch)
+{
+    Ch->set_duty = 0;
+    Ch->duty = 0;
+    Ch->count = 0;
+    Ch->pulse_count = 0;
+    Ch->period = PWM_PERIOD_MAX;
+    Ch->dedect_state = IDLE;
+    Ch->dedect_period = PULSE_DEDECT_PERIOD;
+    Ch->flags.value = 0;
 }
+
+/*********************************/
 
 int main(void)
 {
@@ -150,7 +146,8 @@ int main(void)
 
     system_clock_config();
 
-    InitSystem();
+    ch_init(&ChA);
+    ch_init(&ChB);
 
     /* init led2 and led3 */
     at32_led_init(LED2);
@@ -229,7 +226,7 @@ int main(void)
     tmr_output_enable(TMR1, TRUE);
     tmr_counter_enable(TMR1, TRUE);
 
-    /*********************************/
+    //----------------------------
 
     /* TMR-3 output pin configuration */
     crm_periph_clock_enable(CRM_TMR3_PERIPH_CLOCK, TRUE);
@@ -297,7 +294,7 @@ int main(void)
     tmr_output_enable(TMR3, TRUE);
     tmr_counter_enable(TMR3, TRUE);
 
-    /*********************************/
+    //----------------------------
 
     Modbus_Init();
 
@@ -312,16 +309,14 @@ int main(void)
     eMB_AddReadOnlyReg(&ChB.set_duty, 21, 1);
     eMB_AddReadWriteReg(&ChB.set_duty, 21, 1);
 
-    //----------------------------
-
     eMB_AddReadOnlyReg(&pulse_dedect_with, 45, 1);
     eMB_AddReadWriteReg(&pulse_dedect_with, 45, 1);
 
     eMB_AddReadOnlyReg(&ChA.captured_period, 46, 1);//????
     eMB_AddReadWriteReg(&ChA.captured_period, 46, 1);//???
 
-    eMB_AddReadOnlyReg(&ChA.mag_count, 47, 1);
-    eMB_AddReadOnlyReg(&ChB.mag_count, 48, 1);
+    eMB_AddReadOnlyReg(&ChA.pulse_count, 47, 1);
+    eMB_AddReadOnlyReg(&ChB.pulse_count, 48, 1);
 
     /* init usart1 */
     uart_print_init(9600);
@@ -387,12 +382,12 @@ void TMR3_GLOBAL_IRQHandler(void)
     if(tmr_flag_get(TMR3, TMR_C1_FLAG) != RESET)
     {
         tmr_flag_clear(TMR3, TMR_C1_FLAG);
-        ChB.mag_count++;
-        if(ChB.mag_count == 1)
+        ChB.pulse_count++;
+        if(ChB.pulse_count == 1)
         {
             ChB.captured_period = tmr_channel_value_get(TMR3, TMR_SELECT_CHANNEL_1);
         }
-        else if(ChB.mag_count == 2)
+        else if(ChB.pulse_count == 2)
         {
             ChB.captured_period = tmr_channel_value_get(TMR3, TMR_SELECT_CHANNEL_1) - ChB.captured_period;
         }
@@ -428,7 +423,7 @@ void TMR3_GLOBAL_IRQHandler(void)
         case TRIGGER:
             ChB.dedect_state = IDLE;
             ChB.period = 0xFFFF;
-            ChB.mag_count = 0;
+            ChB.pulse_count = 0;
             while(tmr_counter_value_get(TMR3) < ChB.duty);
             ChB.duty = 0;
             break;
@@ -447,12 +442,12 @@ void TMR1_CH_IRQHandler(void)
     if(tmr_flag_get(TMR1, TMR_C1_FLAG) != RESET)
     {
         tmr_flag_clear(TMR1, TMR_C1_FLAG);
-        ChA.mag_count++;
-        if(ChA.mag_count == 1)
+        ChA.pulse_count++;
+        if(ChA.pulse_count == 1)
         {
             ChA.captured_period = tmr_channel_value_get(TMR1, TMR_SELECT_CHANNEL_1);
         }
-        else if(ChA.mag_count == 2)
+        else if(ChA.pulse_count == 2)
         {
             ChA.captured_period = tmr_channel_value_get(TMR1, TMR_SELECT_CHANNEL_1) - ChA.captured_period;
         }
@@ -494,7 +489,7 @@ void TMR1_BRK_OVF_TRG_HALL_IRQHandler(void)
         case TRIGGER:
             ChA.dedect_state = IDLE;
             ChA.period = 0xFFFF;
-            ChA.mag_count = 0;
+            ChA.pulse_count = 0;
             while(tmr_counter_value_get(TMR1) < ChA.duty);
             ChA.duty = 0;
             break;
@@ -508,123 +503,100 @@ void TMR1_BRK_OVF_TRG_HALL_IRQHandler(void)
 
 /*************************************/
 
+void ch_control(System_t *Ch)
+{
+    if(Ch->set_duty > SET_PWM_MAX)
+    {
+        Ch->set_duty = SET_PWM_MAX;
+    }
+    if(Ch->duty > Ch->set_duty)
+    {
+        Ch->duty--;
+        if(Ch->set_duty == 0)
+        {
+            if(Ch->duty < PWM_START_DUTY)
+            {
+                Ch->duty = 0;
+                Ch->period = PWM_PERIOD_MAX;
+                Ch->count = 0;
+                Ch->pulse_count = 0;
+                if(Ch == &ChA)
+                {
+                    tmr_sub_mode_select(TMR1, TMR_SUB_MODE_DIABLE); // TRG OFF
+                }
+                else //if(Ch == &ChB)
+                {
+                    tmr_sub_mode_select(TMR3, TMR_SUB_MODE_DIABLE); // TRG OFF
+                }
+                Ch->flags.bits.burn_state = false;
+            }
+            else
+            {
+                Ch->duty -= PWM_START_DUTY / 4;
+            }
+        }
+    }
+    else if(Ch->duty < Ch->set_duty)
+    {
+        if(Ch->flags.bits.burn_state == false)
+        {
+            if(Ch->flags.bits.pan_state == true)
+            {
+                Ch->flags.bits.burn_state = true;
+                Ch->dedect_state = IDLE;
+                Ch->duty = PWM_START_DUTY;
+                Ch->period = Ch->captured_period;
+                Ch->count = PULSE_STABLE_COUNT;
+            }
+        }
+        else
+        {
+            Ch->duty++;
+        }
+    }
+    if(--Ch->dedect_period == 0)
+    {
+        Ch->dedect_period = PULSE_DEDECT_PERIOD;
+        if(Ch->set_duty && Ch->flags.bits.burn_state == false)
+        {
+            Ch->dedect_state = START;
+        }
+    }
+    if(Ch->dedect_period == (PULSE_DEDECT_PERIOD - 50))
+    {
+        if(Ch->pulse_count > 1 && Ch->pulse_count < 4)
+        {
+            if(Ch->captured_period > PWM_PERIOD_MAX)
+            {
+                Ch->captured_period = PWM_PERIOD_MAX;
+            }
+            else if(Ch->captured_period < PWM_PERIOD_MIN)
+            {
+                Ch->captured_period = PWM_PERIOD_MIN;
+            }
+            Ch->flags.bits.pan_state = true;
+        }
+        else
+        {
+            Ch->flags.bits.pan_state = false;
+        }
+    }
+}
+
+/*************************************/
+
 void system_task_function(void *pvParameters)
 {
     printf("System Task Start.\r\n");
     while(1)
     {
-        at32_led_toggle(LED2);
         vTaskDelay(1);
-        /*************************************/
-        /*************************************/
-        /*************************************/
-        if(start_period > PWM_PERIOD_MAX)
-        {
-            start_period = PWM_PERIOD_MAX;
-        }
-        else if(start_period < PWM_PERIOD_MIN)
-        {
-            start_period = PWM_PERIOD_MIN;
-        }
-        /*************************************/
-        /*************************************/
-        /*************************************/
-        if(ChA.set_duty > SET_PWM_MAX)
-        {
-            ChA.set_duty = SET_PWM_MAX;
-        }
-        if(ChA.duty > ChA.set_duty)
-        {
-            ChA.duty--;
-            if(ChA.set_duty == 0)
-            {
-                if(ChA.duty < PWM_START_DUTY)
-                {
-                    ChA.duty = 0;
-                    ChA.period = PWM_PERIOD_MAX;
-                    ChA.count = 0;
-                    tmr_sub_mode_select(TMR1, TMR_SUB_MODE_DIABLE); // TRG OFF
-                    ChA.flags.bits.burn_state = false;
-                }
-                else
-                {
-                    ChA.duty -= PWM_START_DUTY / 4;
-                }
-            }
-        }
-        else if(ChA.duty < ChA.set_duty)
-        {
-            if(ChA.duty == 0)
-            {
-                ChA.flags.bits.burn_state = true;
-                ChA.dedect_state = IDLE;
-                ChA.duty = PWM_START_DUTY;
-                ChA.period = start_period;
-                ChA.count = PULSE_STABLE_COUNT;
-            }
-            ChA.duty++;
-        }
-        /*************************************/
-        if(--ChA.dedect_period == 0)
-        {
-            ChA.dedect_period = PULSE_DEDECT_PERIOD;
-            if(ChA.flags.bits.burn_state == false)
-            {
-                ChA.dedect_state = START;
-            }
-        }
-        /*************************************/
-        /*************************************/
-        /*************************************/
-        if(ChB.set_duty > SET_PWM_MAX)
-        {
-            ChB.set_duty = SET_PWM_MAX;
-        }
-        if(ChB.duty > ChB.set_duty)
-        {
-            ChB.duty--;
-            if(ChB.set_duty == 0)
-            {
-                if(ChB.duty < PWM_START_DUTY)
-                {
-                    ChB.duty = 0;
-                    ChB.period = PWM_PERIOD_MAX;
-                    ChB.count = 0;
-                    tmr_sub_mode_select(TMR3, TMR_SUB_MODE_DIABLE); // TRG OFF
-                    ChB.flags.bits.burn_state = false;
-                }
-                else
-                {
-                    ChB.duty -= PWM_START_DUTY / 4;
-                }
-            }
-        }
-        else if(ChB.duty < ChB.set_duty)
-        {
-            if(ChB.duty == 0)
-            {
-                ChB.flags.bits.burn_state = true;
-                ChB.dedect_state = IDLE;
-                ChB.duty = PWM_START_DUTY;
-                ChB.period = start_period;
-                ChB.count = PULSE_STABLE_COUNT;
-            }
-            ChB.duty++;
-        }
-        /*************************************/
-        if(--ChB.dedect_period == 0)
-        {
-            ChB.dedect_period = PULSE_DEDECT_PERIOD;
-            if(ChB.flags.bits.burn_state == false)
-            {
-                ChB.dedect_state = START;
-            }
-        }
-        /*************************************/
-        /*************************************/
-        /*************************************/
+        ch_control(&ChA);
+        ch_control(&ChB);
     }
 }
+
+/*************************************/
 
 /* led task function */
 void led_task_function(void *pvParameters)
@@ -637,6 +609,8 @@ void led_task_function(void *pvParameters)
     }
 }
 
+/*************************************/
+
 /* modbus task function */
 void modbus_task_function(void *pvParameters)
 {
@@ -648,6 +622,8 @@ void modbus_task_function(void *pvParameters)
         Modbus_Procces();
     }
 }
+
+/*************************************/
 
 /**
   * @}
