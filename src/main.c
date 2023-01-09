@@ -55,11 +55,13 @@ void modbus_task_function(void *pvParameters);
 
 crm_clocks_freq_type crm_clocks_freq_struct = {0};
 gpio_init_type gpio_init_struct = {0};
-tmr_output_config_type A_tmr_output_struct;
-tmr_input_config_type A_tmr_input_config_struct;
+tmr_output_config_type A_tmr_output_struct = {0};
+tmr_input_config_type A_tmr_input_config_struct = {0};
+exint_init_type zero_exint_init_struct = {0};
+exint_init_type surge_exint_init_struct = {0};
 
-tmr_output_config_type B_tmr_output_struct;
-tmr_input_config_type B_tmr_input_config_struct;
+tmr_output_config_type B_tmr_output_struct = {0};
+tmr_input_config_type B_tmr_input_config_struct = {0};
 
 #define PWM_PERIOD_MAX 6650 // ~18KHz
 #define PWM_PERIOD_MIN 2800 // ~40KHz
@@ -73,6 +75,8 @@ tmr_input_config_type B_tmr_input_config_struct;
 #define SET_PWM_MIN 0
 
 #define PULSE_DEDECT_PERIOD 1000 // 1sn
+
+#define SURGE_LOCK_TIMEOUT 10000 // 10sn
 
 typedef enum
 {
@@ -89,7 +93,7 @@ typedef union
         uint32_t pan_state  : 1;
         uint32_t burn_state : 1;
         uint32_t restart    : 1;
-        uint32_t fail       : 1;
+        uint32_t fail : 1;
     } bits;
 } System_Flags_t;
 
@@ -113,11 +117,16 @@ static uint16_t rom_check_crc = 0xAA55;
 static uint16_t sw_version = 100;
 static uint16_t pulse_dedect_with = 500;
 
+static uint16_t surge_burst_count = 0;
+
 void TMR3_GLOBAL_IRQHandler(void);
 void TMR1_BRK_OVF_TRG_HALL_IRQHandler(void);
 void TMR1_CH_IRQHandler(void);
+void EXINT15_4_IRQHandler(void);
+void EXINT1_0_IRQHandler(void);
 void ch_init(System_t *Ch);
 void ch_control(System_t *Ch);
+void ch_stop(System_t *Ch);
 
 /*********************************/
 
@@ -152,6 +161,34 @@ int main(void)
     /* init led2 and led3 */
     at32_led_init(LED2);
     at32_led_init(LED3);
+
+    /******** Exti init *********/
+
+    crm_periph_clock_enable(CRM_SCFG_PERIPH_CLOCK, TRUE);
+    crm_periph_clock_enable(CRM_GPIOA_PERIPH_CLOCK, TRUE);
+    crm_periph_clock_enable(CRM_GPIOF_PERIPH_CLOCK, TRUE);
+
+    scfg_exint_line_config(SCFG_PORT_SOURCE_GPIOA, SCFG_PINS_SOURCE7);
+
+    exint_default_para_init(&zero_exint_init_struct);
+    zero_exint_init_struct.line_enable = TRUE;
+    zero_exint_init_struct.line_mode = EXINT_LINE_INTERRUPUT;
+    zero_exint_init_struct.line_select = EXINT_LINE_7;
+    zero_exint_init_struct.line_polarity = EXINT_TRIGGER_RISING_EDGE;
+    exint_init(&zero_exint_init_struct);
+    exint_flag_clear(EXINT_LINE_7); // ZeroCross pin
+    nvic_irq_enable(EXINT15_4_IRQn, 2, 2);
+
+    scfg_exint_line_config(SCFG_PORT_SOURCE_GPIOF, SCFG_PINS_SOURCE0);
+
+    exint_default_para_init(&surge_exint_init_struct);
+    surge_exint_init_struct.line_enable = TRUE;
+    surge_exint_init_struct.line_mode = EXINT_LINE_INTERRUPUT;
+    surge_exint_init_struct.line_select = EXINT_LINE_0;
+    surge_exint_init_struct.line_polarity = EXINT_TRIGGER_RISING_EDGE;
+    exint_init(&surge_exint_init_struct);
+    exint_flag_clear(EXINT_LINE_0); // Surge pin ~250V
+    nvic_irq_enable(EXINT1_0_IRQn, 1, 0);
 
     /******** timer pwm init *********/
 
@@ -437,6 +474,31 @@ void TMR3_GLOBAL_IRQHandler(void)
 
 /*************************************/
 
+void EXINT1_0_IRQHandler(void)
+{
+    if(exint_flag_get(EXINT_LINE_0) != RESET) // Surge Pin ~250V
+    {
+        ch_stop(&ChA);
+        ch_stop(&ChB);
+        surge_burst_count = SURGE_LOCK_TIMEOUT;
+        at32_led_toggle(LED3);
+        exint_flag_clear(EXINT_LINE_0);
+    }
+}
+
+/*************************************/
+
+void EXINT15_4_IRQHandler(void)
+{
+    if(exint_flag_get(EXINT_LINE_7) != RESET) // zero Cross Pin
+    {
+        at32_led_toggle(LED3);
+        exint_flag_clear(EXINT_LINE_7);
+    }
+}
+
+/*************************************/
+
 void TMR1_CH_IRQHandler(void)
 {
     if(tmr_flag_get(TMR1, TMR_C1_FLAG) != RESET)
@@ -503,6 +565,25 @@ void TMR1_BRK_OVF_TRG_HALL_IRQHandler(void)
 
 /*************************************/
 
+void ch_stop(System_t *Ch)
+{
+    Ch->duty = 0;
+    Ch->period = PWM_PERIOD_MAX;
+    Ch->count = 0;
+    Ch->pulse_count = 0;
+    if(Ch == &ChA)
+    {
+        tmr_sub_mode_select(TMR1, TMR_SUB_MODE_DIABLE); // TRG OFF
+    }
+    else //if(Ch == &ChB)
+    {
+        tmr_sub_mode_select(TMR3, TMR_SUB_MODE_DIABLE); // TRG OFF
+    }
+    Ch->flags.bits.burn_state = false;
+}
+
+/*************************************/
+
 void ch_control(System_t *Ch)
 {
     if(Ch->set_duty > SET_PWM_MAX)
@@ -514,26 +595,14 @@ void ch_control(System_t *Ch)
         Ch->duty--;
         if(Ch->set_duty == 0)
         {
-            if(Ch->duty < PWM_START_DUTY)
-            {
-                Ch->duty = 0;
-                Ch->period = PWM_PERIOD_MAX;
-                Ch->count = 0;
-                Ch->pulse_count = 0;
-                if(Ch == &ChA)
-                {
-                    tmr_sub_mode_select(TMR1, TMR_SUB_MODE_DIABLE); // TRG OFF
-                }
-                else //if(Ch == &ChB)
-                {
-                    tmr_sub_mode_select(TMR3, TMR_SUB_MODE_DIABLE); // TRG OFF
-                }
-                Ch->flags.bits.burn_state = false;
-            }
-            else
-            {
-                Ch->duty -= PWM_START_DUTY / 4;
-            }
+            //     if(Ch->duty < PWM_START_DUTY)
+            //     {
+            ch_stop(Ch);
+            //     }
+            //     else
+            //     {
+            //         Ch->duty -= PWM_START_DUTY / 4;
+            //     }
         }
     }
     else if(Ch->duty < Ch->set_duty)
@@ -591,8 +660,15 @@ void system_task_function(void *pvParameters)
     while(1)
     {
         vTaskDelay(1);
-        ch_control(&ChA);
-        ch_control(&ChB);
+        if(surge_burst_count == 0)
+        {
+            ch_control(&ChA);
+            ch_control(&ChB);
+        }
+        else
+        {
+            surge_burst_count--;
+        }
     }
 }
 
@@ -604,7 +680,7 @@ void led_task_function(void *pvParameters)
     printf("Led Task Start.\r\n");
     while(1)
     {
-        at32_led_toggle(LED3);
+        //at32_led_toggle(LED3);
         vTaskDelay(100);
     }
 }

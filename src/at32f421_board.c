@@ -165,8 +165,8 @@ void uart_print_init(uint32_t baudrate)
     nvic_irq_enable(PRINT_UART_IRQN, 2, 2);
 
     /* configure uart param */
-    usart_parity_selection_config(PRINT_UART, USART_PARITY_EVEN);
-    usart_init(PRINT_UART, baudrate, USART_DATA_9BITS, USART_STOP_1_BIT);
+    usart_parity_selection_config(PRINT_UART, USART_PARITY_NONE);
+    usart_init(PRINT_UART, baudrate, USART_DATA_8BITS, USART_STOP_1_BIT);
     usart_transmitter_enable(PRINT_UART, TRUE);
     usart_receiver_enable(PRINT_UART, TRUE);
     usart_interrupt_enable(PRINT_UART, USART_RDBF_INT, TRUE);
