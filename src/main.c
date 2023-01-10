@@ -64,7 +64,9 @@ static uint16_t sw_version = 100;
 uint16_t pulse_dedect_with = 500;
 uint16_t surge_burst_count = 0;
 
-__IO uint16_t adc1_ordinary_valuetab[5][3] = {0};
+volatile uint16_t adc1_ordinary_valuetab[5][3] = {0};
+
+uint16_t mcu_temp;
 
 /*************************************/
 
@@ -479,8 +481,8 @@ int main(void)
     eMB_AddReadOnlyReg(&pulse_dedect_with, 45, 1);
     eMB_AddReadWriteReg(&pulse_dedect_with, 45, 1);
 
-    eMB_AddReadOnlyReg((uint16_t *)&adc1_ordinary_valuetab[0][0], 46, 1); //????
-    eMB_AddReadWriteReg((uint16_t *)&adc1_ordinary_valuetab[0][0], 46, 1); //???
+    eMB_AddReadOnlyReg(&mcu_temp, 46, 1); //????
+    eMB_AddReadWriteReg(&mcu_temp, 46, 1); //???
 
     eMB_AddReadOnlyReg(&ChA.pulse_count, 47, 1);
     eMB_AddReadOnlyReg(&ChB.pulse_count, 48, 1);
@@ -577,6 +579,7 @@ void led_task_function(void *pvParameters)
     {
         //at32_led_toggle(LED3);
         vTaskDelay(1000);
+        mcu_temp = (ADC_TEMP_BASE - (double)adc1_ordinary_valuetab[0][0] * ADC_VREF / 4096) / ADC_TEMP_SLOPE + 25;
     }
 }
 

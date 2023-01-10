@@ -36,6 +36,10 @@ extern "C" {
 #include "at32f421.h"
 #include "at32f421_int.h"
 
+#define ADC_VREF                         (3.3)
+#define ADC_TEMP_BASE                    (1.26)
+#define ADC_TEMP_SLOPE                   (-0.00423)
+
 #define PWM_PERIOD_MAX 6650 // ~18KHz
 #define PWM_PERIOD_MIN 2800 // ~40KHz
 #define TIMER_GUARD_DELTA 600
