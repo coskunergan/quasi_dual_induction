@@ -36,6 +36,52 @@ extern "C" {
 #include "at32f421.h"
 #include "at32f421_int.h"
 
+#define PWM_PERIOD_MAX 6650 // ~18KHz
+#define PWM_PERIOD_MIN 2800 // ~40KHz
+#define TIMER_GUARD_DELTA 600
+
+#define PWM_START_DUTY    225
+#define DUTY_RAMP_VALUE   10
+#define PULSE_STABLE_COUNT 128
+
+#define SET_PWM_MAX 2000
+#define SET_PWM_MIN 0
+
+#define PULSE_DEDECT_PERIOD 1000 // 1sn
+#define SURGE_LOCK_TIMEOUT 10000 // 10sn
+
+typedef enum
+{
+    IDLE = 0,
+    START,
+    TRIGGER
+} Dedect_t;
+
+typedef union
+{
+    uint32_t value;
+    struct
+    {
+        uint32_t pan_state  : 1;
+        uint32_t burn_state : 1;
+        uint32_t restart    : 1;
+        uint32_t fail : 1;
+    } bits;
+} System_Flags_t;
+
+typedef struct
+{
+    uint16_t set_duty;
+    uint16_t duty;
+    uint16_t period;
+    uint16_t count;
+    uint16_t captured_period;
+    uint16_t pulse_count;
+    uint16_t dedect_period;
+    Dedect_t dedect_state;
+    System_Flags_t flags;
+} System_t;
+
 /** @addtogroup AT32F421_board
   * @{
   */
