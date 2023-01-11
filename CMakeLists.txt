@@ -23,9 +23,10 @@ message(STATUS "CMAKE_TOOLCHAIN_FILE is: ${CMAKE_TOOLCHAIN_FILE}")
 # List of source files
 set(SRC_FILES        
         "libraries/cmsis/cm4/device_support/startup/gcc/startup_at32f421.s"
-        "src/main.c"    
+        "src/main.cpp"    
+        "src/quasi_driver.cpp"
         "src/at32f421_clock.c"
-        "src/at32f421_int.c"
+        "src/at32f421_int.cpp"
         "src/at32f421_board.c"
         "libraries/drivers/src/at32f421_adc.c"
         "libraries/drivers/src/at32f421_cmp.c"

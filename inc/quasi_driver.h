@@ -1,32 +1,82 @@
+/*
+    Quasi Driver Project HEADER file
+
+    Created on: Jan 11, 2023
+
+    Author: Coskun ERGAN
+*/
+
+#ifndef __QUASI_DRIVER_H
+#define __QUASI_DRIVER_H
+
+#include "at32f421_board.h"
+
+#define PWM_PERIOD_MAX 6650 // ~18KHz
+#define PWM_PERIOD_MIN 2800 // ~40KHz
+#define TIMER_GUARD_DELTA 600
+
+#define PWM_START_DUTY    225
+#define DUTY_RAMP_VALUE   10
+#define PULSE_STABLE_COUNT 128
+
+#define SET_PWM_MAX 2000
+#define SET_PWM_MIN 0
+
+#define PULSE_DEDECT_PERIOD 1000 // 1sn
+#define SURGE_LOCK_TIMEOUT 10000 // 10sn
+
+typedef enum
+{
+    IDLE = 0,
+    START,
+    TRIGGER
+} Dedect_t;
+
+typedef union
+{
+    uint32_t value;
+    struct
+    {
+        uint32_t pan_state  : 1;
+        uint32_t burn_state : 1;
+        uint32_t restart    : 1;
+        uint32_t fail : 1;
+    } bits;
+} System_Flags_t;
+
 class quasi_driver
 {
-private:
-    ADC_t Adc_Index;
-    uint16_t RmsCalcTimer;
-    uint32_t RmsCurrentSum;
-    uint32_t RmsVacSum;
-    uint32_t RmsVceSum;
-    uint32_t RmsNtcPlateSum;
-    uint32_t RmsNtcCoolerSum;
-    uint16_t RmsPower;
-    uint16_t RmsCurrent;
-    uint16_t RmsVac;
-    uint16_t RmsVce;
-    uint16_t RmsNtcCooler;
-    uint16_t RmsNtcPlate;
-    long PI_Interger_Update(PI_Controller *pi, long setpoint, long measurement);	
-	
 public:
-    uint16_t *pulsewidth;
-    uint16_t setpower;
-    uint16_t activepower;	
-    uint8_t fanlevel;
-	quasi_driver();
-	void (*init)();
-	void (*before_start)();
-	void (*after_stop)();
-	void tick_ms();
-    void (* start_adc)(ADC_t adc);
-    void result_adc(uint16_t *adc);	
-	
-}
+    quasi_driver();
+    void tick_ms();
+    void stop();
+    void adc_done();
+    void zero_cross();
+    void surge_burst();
+    uint16_t set_duty;
+    uint16_t duty;
+    uint16_t period;
+    uint16_t count;
+    uint16_t captured_period;
+    uint16_t pulse_count;
+    uint16_t dedect_period;
+    uint16_t *adc_current;
+    uint16_t *adc_voltage;
+    uint16_t *adc_igbt_temp;
+    uint16_t *adc_plate_temp;
+    uint16_t rms_current;
+    uint16_t rms_voltage;
+    uint16_t rms_igbt_temp;
+    uint16_t rms_plate_temp;
+    uint16_t set_power;
+    uint16_t output_power;
+    uint16_t frequency;
+    uint16_t surge_burst_count;
+    uint16_t pulse_dedect_with;
+    uint8_t fan_speed;
+    Dedect_t dedect_state;
+private:
+    System_Flags_t flags;
+};
+
+#endif //__QUASI_DRIVER_H

@@ -29,6 +29,7 @@
 #include "stdbool.h"
 #include "FreeRTOS.h"
 #include "task.h"
+#include "quasi_driver.h"
 
 /** @addtogroup UTILITIES_examples
   * @{
@@ -40,6 +41,9 @@
 TaskHandle_t system_handler;
 TaskHandle_t led_handler;
 TaskHandle_t modbus_handler;
+
+quasi_driver ChA;
+quasi_driver ChB;
 
 /* system task */
 void system_task_function(void *pvParameters);
@@ -53,34 +57,14 @@ void modbus_task_function(void *pvParameters);
   * @retval none
   */
 
-gpio_init_type gpio_init_struct = {0};
 
-System_t ChA;
-System_t ChB;
 
 static uint16_t rom_check_crc = 0xAA55;
 static uint16_t sw_version = 100;
 
-uint16_t pulse_dedect_with = 500;
-uint16_t surge_burst_count = 0;
-
 volatile uint16_t adc1_ordinary_valuetab[5][3] = {0};
 
 uint16_t mcu_temp;
-
-/*************************************/
-
-static void ch_init(System_t *Ch)
-{
-    Ch->set_duty = 0;
-    Ch->duty = 0;
-    Ch->count = 0;
-    Ch->pulse_count = 0;
-    Ch->period = PWM_PERIOD_MAX;
-    Ch->dedect_state = IDLE;
-    Ch->dedect_period = PULSE_DEDECT_PERIOD;
-    Ch->flags.value = 0;
-}
 
 /*************************************/
 
@@ -193,6 +177,7 @@ static void exti_config(void)
 
 static void tmr_config(void)
 {
+    gpio_init_type gpio_init_struct;
     crm_clocks_freq_type crm_clocks_freq_struct = {0};
     tmr_output_config_type A_tmr_output_struct;
     tmr_input_config_type A_tmr_input_config_struct;
@@ -340,95 +325,6 @@ static void tmr_config(void)
 }
 
 /*************************************/
-
-static void ch_stop(System_t *Ch)
-{
-    Ch->duty = 0;
-    Ch->period = PWM_PERIOD_MAX;
-    Ch->count = 0;
-    Ch->pulse_count = 0;
-    if(Ch == &ChA)
-    {
-        tmr_sub_mode_select(TMR1, TMR_SUB_MODE_DIABLE); // TRG OFF
-    }
-    else //if(Ch == &ChB)
-    {
-        tmr_sub_mode_select(TMR3, TMR_SUB_MODE_DIABLE); // TRG OFF
-    }
-    Ch->flags.bits.burn_state = false;
-}
-
-/*************************************/
-
-static void ch_control(System_t *Ch)
-{
-    if(Ch->set_duty > SET_PWM_MAX)
-    {
-        Ch->set_duty = SET_PWM_MAX;
-    }
-    if(Ch->duty > Ch->set_duty)
-    {
-        Ch->duty--;
-        if(Ch->set_duty == 0)
-        {
-            //     if(Ch->duty < PWM_START_DUTY)
-            //     {
-            ch_stop(Ch);
-            //     }
-            //     else
-            //     {
-            //         Ch->duty -= PWM_START_DUTY / 4;
-            //     }
-        }
-    }
-    else if(Ch->duty < Ch->set_duty)
-    {
-        if(Ch->flags.bits.burn_state == false)
-        {
-            if(Ch->flags.bits.pan_state == true)
-            {
-                Ch->flags.bits.burn_state = true;
-                Ch->dedect_state = IDLE;
-                Ch->duty = PWM_START_DUTY;
-                Ch->period = Ch->captured_period;
-                Ch->count = PULSE_STABLE_COUNT;
-            }
-        }
-        else
-        {
-            Ch->duty++;
-        }
-    }
-    if(--Ch->dedect_period == 0)
-    {
-        Ch->dedect_period = PULSE_DEDECT_PERIOD;
-        if(Ch->set_duty && Ch->flags.bits.burn_state == false)
-        {
-            Ch->dedect_state = START;
-        }
-    }
-    if(Ch->dedect_period == (PULSE_DEDECT_PERIOD - 50))
-    {
-        if(Ch->pulse_count > 1 && Ch->pulse_count < 4)
-        {
-            if(Ch->captured_period > PWM_PERIOD_MAX)
-            {
-                Ch->captured_period = PWM_PERIOD_MAX;
-            }
-            else if(Ch->captured_period < PWM_PERIOD_MIN)
-            {
-                Ch->captured_period = PWM_PERIOD_MIN;
-            }
-            Ch->flags.bits.pan_state = true;
-        }
-        else
-        {
-            Ch->flags.bits.pan_state = false;
-        }
-    }
-}
-
-/*************************************/
 /*************************************/
 /*************************************/
 /*************************************/
@@ -445,9 +341,6 @@ int main(void)
     nvic_priority_group_config(NVIC_PRIORITY_GROUP_4);
 
     system_clock_config();
-
-    ch_init(&ChA);
-    ch_init(&ChB);
 
     /* init led2 and led3 */
     at32_led_init(LED2);
@@ -478,8 +371,8 @@ int main(void)
     eMB_AddReadOnlyReg(&ChB.set_duty, 21, 1);
     eMB_AddReadWriteReg(&ChB.set_duty, 21, 1);
 
-    eMB_AddReadOnlyReg(&pulse_dedect_with, 45, 1);
-    eMB_AddReadWriteReg(&pulse_dedect_with, 45, 1);
+    eMB_AddReadOnlyReg(&ChA.pulse_dedect_with, 45, 1);
+    eMB_AddReadWriteReg(&ChA.pulse_dedect_with, 45, 1);
 
     eMB_AddReadOnlyReg(&mcu_temp, 46, 1); //????
     eMB_AddReadWriteReg(&mcu_temp, 46, 1); //???
@@ -495,7 +388,7 @@ int main(void)
 
     /* create system task */
     if(xTaskCreate((TaskFunction_t)system_task_function,
-                   (const char *)"LED2_task",
+                   (const char *)"System_task",
                    (uint16_t)512,
                    (void *)NULL,
                    (UBaseType_t)2,
@@ -552,15 +445,17 @@ void system_task_function(void *pvParameters)
     while(1)
     {
         vTaskDelay(1);
-        if(surge_burst_count == 0)
-        {
-            ch_control(&ChA);
-            ch_control(&ChB);
-        }
-        else
-        {
-            surge_burst_count--;
-        }
+        ChA.tick_ms();
+        ChB.tick_ms();
+        // if(surge_burst_count == 0)
+        // {
+        //     ch_control(&ChA);
+        //     ch_control(&ChB);
+        // }
+        // else
+        // {
+        //     surge_burst_count--;
+        // }
     }
 }
 
@@ -577,8 +472,8 @@ void led_task_function(void *pvParameters)
     printf("Led Task Start.\r\n");
     while(1)
     {
-        //at32_led_toggle(LED3);
-        vTaskDelay(1000);
+        at32_led_toggle(LED3);
+        vTaskDelay(500);
         mcu_temp = (ADC_TEMP_BASE - (double)adc1_ordinary_valuetab[0][0] * ADC_VREF / 4096) / ADC_TEMP_SLOPE + 25;
     }
 }
