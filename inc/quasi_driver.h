@@ -13,6 +13,7 @@
 
 #define PWM_PERIOD_MAX 6650 // ~18KHz
 #define PWM_PERIOD_MIN 2800 // ~40KHz
+#define PWM_OVERFLOW_LIMIT  0xFFFF
 #define TIMER_GUARD_DELTA 600
 
 #define PWM_START_DUTY    225
@@ -53,10 +54,12 @@ public:
     void adc_done();
     void zero_cross();
     void surge_burst();
+    bool tmr_overflow(volatile uint32_t*);
+    void tmr_capture(uint32_t);
     uint16_t set_duty;
     uint16_t duty;
     uint16_t period;
-    uint16_t count;
+    uint16_t stable_count;
     uint16_t captured_period;
     uint16_t pulse_count;
     uint16_t dedect_period;

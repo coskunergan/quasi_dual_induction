@@ -25,8 +25,8 @@ set(SRC_FILES
         "libraries/cmsis/cm4/device_support/startup/gcc/startup_at32f421.s"
         "src/main.cpp"    
         "src/quasi_driver.cpp"
-        "src/at32f421_clock.c"
         "src/at32f421_int.cpp"
+        "src/at32f421_clock.c"
         "src/at32f421_board.c"
         "libraries/drivers/src/at32f421_adc.c"
         "libraries/drivers/src/at32f421_cmp.c"
@@ -108,13 +108,12 @@ target_compile_options(${EXECUTABLE} PRIVATE
         -mthumb
         -O1
         -g3 -MD -MP -MQ  
-        -Wall -Wstrict-prototypes -Wmissing-prototypes -Wpointer-arith -std=gnu99 
-        -fno-strict-aliasing -ffunction-sections -fdata-sections -Wchar-subscripts -Wcomment -Wformat=2 -Wimplicit-int -Wmain 
+        -Wall -Wpointer-arith 
+        -fno-strict-aliasing -ffunction-sections -fdata-sections -Wchar-subscripts -Wcomment -Wformat=2 -Wmain 
         -Wparentheses -Wsequence-point -Wreturn-type -Wswitch -Wtrigraphs -Wunused -Wuninitialized -Wunknown-pragmas -Wfloat-equal 
-        -Wundef -Wshadow -Wbad-function-cast -Wwrite-strings -Wsign-compare -Waggregate-return -Wmissing-declarations -Wformat 
+        -Wundef -Wshadow -Wwrite-strings -Wsign-compare -Waggregate-return -Wmissing-declarations -Wformat 
         -Wmissing-format-attribute -Wno-deprecated-declarations -Wpacked -Wredundant-decls 
-        -Wlong-long -Wunreachable-code --param max-inline-insns-single=500 -Dprintf=iprintf     
-        -Werror-implicit-function-declaration
+        -Wlong-long -Wunreachable-code --param max-inline-insns-single=500 -Dprintf=iprintf             
         )                
 
 # Linker options

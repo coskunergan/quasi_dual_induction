@@ -181,7 +181,6 @@ void DMA1_Channel1_IRQHandler(void)
     if(dma_flag_get(DMA1_FDT1_FLAG) != RESET)
     {
         dma_flag_clear(DMA1_FDT1_FLAG);
-        at32_led_toggle(LED3);
         ChA.adc_done();
         ChB.adc_done();
     }
@@ -194,15 +193,7 @@ void TMR3_GLOBAL_IRQHandler(void)
     if(tmr_flag_get(TMR3, TMR_C1_FLAG) != RESET)
     {
         tmr_flag_clear(TMR3, TMR_C1_FLAG);
-        ChB.pulse_count++;
-        if(ChB.pulse_count == 1)
-        {
-            ChB.captured_period = tmr_channel_value_get(TMR3, TMR_SELECT_CHANNEL_1);
-        }
-        else if(ChB.pulse_count == 2)
-        {
-            ChB.captured_period = tmr_channel_value_get(TMR3, TMR_SELECT_CHANNEL_1) - ChB.captured_period;
-        }
+        ChB.tmr_capture(tmr_channel_value_get(TMR3, TMR_SELECT_CHANNEL_1));
     }
     if(tmr_flag_get(TMR3, TMR_TRIGGER_FLAG) != RESET)
     {
@@ -212,40 +203,14 @@ void TMR3_GLOBAL_IRQHandler(void)
     if(tmr_flag_get(TMR3, TMR_OVF_FLAG) != RESET)
     {
         tmr_flag_clear(TMR3, TMR_OVF_FLAG);
-        if(ChB.count)
+        if(ChB.tmr_overflow((uint32_t *)&TMR3->cval))
         {
-            if(--ChB.count == 0)
-            {
-                ChB.period = PWM_PERIOD_MAX;
-                ChB.duty += DUTY_RAMP_VALUE;
-                tmr_sub_mode_select(TMR3, TMR_SUB_RESET_MODE); // TRG ON
-            }
+            tmr_sub_mode_select(TMR3, TMR_SUB_RESET_MODE); // TRG ON
         }
         else
         {
-            //ChB.duty = 0; ??????????????????
             tmr_sub_mode_select(TMR3, TMR_SUB_MODE_DIABLE); // TRG OFF
         }
-    }
-    switch(ChB.dedect_state)
-    {
-        case IDLE:
-            break;
-        case START:
-            ChB.dedect_state = TRIGGER;
-            ChB.duty = ChB.pulse_dedect_with;
-            tmr_counter_value_set(TMR3, ChB.duty + 1);
-            ChB.period = PWM_PERIOD_MIN;
-            break;
-        case TRIGGER:
-            ChB.dedect_state = IDLE;
-            ChB.period = 0xFFFF;
-            ChB.pulse_count = 0;
-            while(tmr_counter_value_get(TMR3) < ChB.duty);
-            ChB.duty = 0;
-            break;
-        default:
-            break;
     }
     tmr_channel_value_set(TMR3, TMR_SELECT_CHANNEL_2, ChB.duty + TIMER_GUARD_DELTA);
     tmr_channel_value_set(TMR3, TMR_SELECT_CHANNEL_4, ChB.duty);
@@ -285,15 +250,7 @@ void TMR1_CH_IRQHandler(void)
     if(tmr_flag_get(TMR1, TMR_C1_FLAG) != RESET)
     {
         tmr_flag_clear(TMR1, TMR_C1_FLAG);
-        ChA.pulse_count++;
-        if(ChA.pulse_count == 1)
-        {
-            ChA.captured_period = tmr_channel_value_get(TMR1, TMR_SELECT_CHANNEL_1);
-        }
-        else if(ChA.pulse_count == 2)
-        {
-            ChA.captured_period = tmr_channel_value_get(TMR1, TMR_SELECT_CHANNEL_1) - ChA.captured_period;
-        }
+        ChA.tmr_capture(tmr_channel_value_get(TMR1, TMR_SELECT_CHANNEL_1));
     }
 }
 
@@ -309,40 +266,15 @@ void TMR1_BRK_OVF_TRG_HALL_IRQHandler(void)
     if(tmr_flag_get(TMR1, TMR_OVF_FLAG) != RESET)
     {
         tmr_flag_clear(TMR1, TMR_OVF_FLAG);
-        if(ChA.count)
+
+        if(ChA.tmr_overflow((uint32_t *)&TMR1->cval))
         {
-            if(--ChA.count == 0)
-            {
-                ChA.period = PWM_PERIOD_MAX;
-                ChA.duty += DUTY_RAMP_VALUE;
-                tmr_sub_mode_select(TMR1, TMR_SUB_RESET_MODE); // TRG ON
-            }
+            tmr_sub_mode_select(TMR1, TMR_SUB_RESET_MODE); // TRG ON
         }
         else
         {
-            //ChA.duty = 0; ??????????????????
             tmr_sub_mode_select(TMR1, TMR_SUB_MODE_DIABLE); // TRG OFF
-        }        
-    }
-    switch(ChA.dedect_state)
-    {
-        case IDLE:
-            break;
-        case START:
-            ChA.dedect_state = TRIGGER;
-            ChA.duty = ChA.pulse_dedect_with;;
-            tmr_counter_value_set(TMR1, ChA.duty + 1);
-            ChA.period = PWM_PERIOD_MIN;
-            break;
-        case TRIGGER:
-            ChA.dedect_state = IDLE;
-            ChA.period = 0xFFFF;
-            ChA.pulse_count = 0;
-            while(tmr_counter_value_get(TMR1) < ChA.duty);
-            ChA.duty = 0;
-            break;
-        default:
-            break;
+        }
     }
     tmr_channel_value_set(TMR1, TMR_SELECT_CHANNEL_2, ChA.duty + TIMER_GUARD_DELTA);
     tmr_channel_value_set(TMR1, TMR_SELECT_CHANNEL_3, ChA.duty);

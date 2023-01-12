@@ -344,7 +344,7 @@ int main(void)
 
     /* init led2 and led3 */
     at32_led_init(LED2);
-    at32_led_init(LED3);
+    at32_led_init(LED3); // comment pin for debug!!!
 
     exti_config();
 
@@ -374,14 +374,12 @@ int main(void)
     eMB_AddReadOnlyReg(&ChA.pulse_dedect_with, 45, 1);
     eMB_AddReadWriteReg(&ChA.pulse_dedect_with, 45, 1);
 
-    eMB_AddReadOnlyReg(&mcu_temp, 46, 1); //????
-    eMB_AddReadWriteReg(&mcu_temp, 46, 1); //???
-
+    eMB_AddReadOnlyReg(&mcu_temp, 46, 1);
     eMB_AddReadOnlyReg(&ChA.pulse_count, 47, 1);
-    eMB_AddReadOnlyReg(&ChB.pulse_count, 48, 1);
+    eMB_AddReadOnlyReg(&ChA.captured_period, 48, 1);
 
     /* init usart1 */
-    uart_print_init(9600);
+    uart_print_init(9600); // comment func. for debug!!!
 
     /* enter critical */
     taskENTER_CRITICAL();
@@ -447,15 +445,6 @@ void system_task_function(void *pvParameters)
         vTaskDelay(1);
         ChA.tick_ms();
         ChB.tick_ms();
-        // if(surge_burst_count == 0)
-        // {
-        //     ch_control(&ChA);
-        //     ch_control(&ChB);
-        // }
-        // else
-        // {
-        //     surge_burst_count--;
-        // }
     }
 }
 

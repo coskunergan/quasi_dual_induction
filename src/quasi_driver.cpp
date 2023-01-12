@@ -16,7 +16,7 @@ quasi_driver::quasi_driver()
 {
     set_duty = 0;
     duty = 0;
-    count = 0;
+    stable_count = 0;
     pulse_count = 0;
     period = PWM_PERIOD_MAX;
     dedect_state = IDLE;
@@ -63,7 +63,7 @@ void quasi_driver::tick_ms()
                 dedect_state = IDLE;
                 duty = PWM_START_DUTY;
                 period = captured_period;
-                count = PULSE_STABLE_COUNT;
+                stable_count = PULSE_STABLE_COUNT;
             }
         }
         else
@@ -106,7 +106,7 @@ void quasi_driver::stop()
 {
     duty = 0;
     period = PWM_PERIOD_MAX;
-    count = 0;
+    stable_count = 0;
     pulse_count = 0;
     flags.bits.burn_state = false;
 }
@@ -131,10 +131,61 @@ void quasi_driver::surge_burst()
 {
     duty  = 0;
     period = PWM_PERIOD_MAX;
-    count = 0;
+    stable_count = 0;
     pulse_count = 0;
     flags.bits.burn_state = false;
     surge_burst_count = SURGE_LOCK_TIMEOUT;
+}
+
+/*************************************/
+
+bool quasi_driver::tmr_overflow(volatile uint32_t *cnt)
+{
+    if(stable_count)
+    {
+        if(--stable_count == 0)
+        {
+            period = PWM_PERIOD_MAX;
+            duty += DUTY_RAMP_VALUE;
+            return true; // trigger on
+        }
+    }
+    switch(dedect_state)
+    {
+        case IDLE:
+            break;
+        case START:
+            dedect_state = TRIGGER;
+            duty = pulse_dedect_with;
+            *cnt = duty + 1;
+            period = PWM_PERIOD_MIN;
+            break;
+        case TRIGGER:
+            dedect_state = IDLE;
+            period = PWM_OVERFLOW_LIMIT;
+            pulse_count = 0;
+            while(*cnt < duty);
+            duty = 0;
+            break;
+        default:
+            break;
+    }
+    return false; // trigger off
+}
+
+/*************************************/
+
+void quasi_driver::tmr_capture(uint32_t x)
+{
+    pulse_count++;
+    if(pulse_count == 1)
+    {
+        captured_period = x;
+    }
+    else if(pulse_count == 2)
+    {
+        captured_period = x - captured_period;
+    }
 }
 
 /*************************************/
