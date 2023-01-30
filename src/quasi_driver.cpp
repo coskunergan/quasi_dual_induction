@@ -23,15 +23,17 @@ quasi_driver::quasi_driver()
     dedect_period = PULSE_DEDECT_PERIOD;
     flags.value = 0;
     pulse_dedect_with = 500;
+    rms_calc_timer = 0;
+
 }
 
 /*************************************/
 
 void quasi_driver::tick_ms()
 {
-    if(surge_burst_count)
+    if(ch_disable_count)
     {
-        surge_burst_count--;
+        ch_disable_count--;
         return;
     }
     if(set_duty > SET_PWM_MAX)
@@ -98,6 +100,25 @@ void quasi_driver::tick_ms()
             flags.bits.pan_state = false;
         }
     }
+    //-------------------------
+    if(rms_calc_timer == 0)
+    {
+        rms_calc_timer = (uint16_t)(RMS_CALC_PERIOD / TICK_PERIOD);
+        rms_current = (rms_current == 0) ? 1 : rms_current;
+        rms_current = (rms_current + ((rms_sum_current / CURRENT_RMS_SAMPLE_NUM) / rms_current)) / 2;
+        rms_voltage = (rms_voltage == 0) ? 1 : rms_voltage;
+        rms_voltage = (rms_voltage + ((rms_sum_voltage / VOLTAGE_RMS_SAMPLE_NUM) / rms_voltage)) / 2;
+        rms_igbt_temp = (rms_igbt_temp == 0) ? 1 : rms_igbt_temp;
+        rms_igbt_temp = (rms_igbt_temp + ((rms_sum_igbt_temp / IGBT_TEMP_RMS_SAMPLE_NUM) / rms_igbt_temp)) / 2;
+        rms_plate_temp = (rms_plate_temp == 0) ? 1 : rms_plate_temp;
+        rms_plate_temp = (rms_plate_temp + ((rms_sum_plate_temp / PLATE_TEMP_RMS_SAMPLE_NUM) / rms_plate_temp)) / 2;
+        output_power = CONVERT_POWER(rms_voltage, rms_current);
+    }
+    else
+    {
+        rms_calc_timer--;
+    }
+    //-------------------------
 }
 
 /*************************************/
@@ -115,7 +136,17 @@ void quasi_driver::stop()
 
 void quasi_driver::adc_done()
 {
+    rms_sum_current -= rms_sum_current / CURRENT_RMS_SAMPLE_NUM;
+    rms_sum_current += adc_current * adc_current;
 
+    rms_sum_voltage -= rms_sum_voltage / VOLTAGE_RMS_SAMPLE_NUM;
+    rms_sum_voltage += adc_voltage * adc_voltage;
+
+    rms_sum_igbt_temp -= rms_sum_igbt_temp / IGBT_TEMP_RMS_SAMPLE_NUM;
+    rms_sum_igbt_temp += adc_igbt_temp * adc_igbt_temp;
+
+    rms_sum_plate_temp -= rms_sum_plate_temp / PLATE_TEMP_RMS_SAMPLE_NUM;
+    rms_sum_plate_temp += adc_plate_temp * adc_plate_temp;
 }
 
 /*************************************/
@@ -134,7 +165,7 @@ void quasi_driver::surge_burst()
     stable_count = 0;
     pulse_count = 0;
     flags.bits.burn_state = false;
-    surge_burst_count = SURGE_LOCK_TIMEOUT;
+    ch_disable_count = SURGE_LOCK_TIMEOUT;
 }
 
 /*************************************/

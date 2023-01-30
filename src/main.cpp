@@ -57,12 +57,10 @@ void modbus_task_function(void *pvParameters);
   * @retval none
   */
 
-
-
 static uint16_t rom_check_crc = 0xAA55;
 static uint16_t sw_version = 100;
 
-volatile uint16_t adc1_ordinary_valuetab[5][3] = {0};
+volatile uint16_t adc1_ordinary_valuetab[8] = {0};
 
 uint16_t mcu_temp;
 
@@ -76,12 +74,8 @@ static void gpio_config(void)
 
     gpio_default_para_init(&gpio_initstructure);
     gpio_initstructure.gpio_mode = GPIO_MODE_ANALOG;
-    gpio_initstructure.gpio_pins = GPIO_PINS_4 | GPIO_PINS_5 | GPIO_PINS_6 | GPIO_PINS_7;
+    gpio_initstructure.gpio_pins = GPIO_PINS_0 | GPIO_PINS_1 | GPIO_PINS_2 | GPIO_PINS_3 | GPIO_PINS_4 | GPIO_PINS_5 | GPIO_PINS_6;
     gpio_init(GPIOA, &gpio_initstructure);
-
-    gpio_initstructure.gpio_mode = GPIO_MODE_ANALOG;
-    gpio_initstructure.gpio_pins = GPIO_PINS_0 | GPIO_PINS_1;
-    gpio_init(GPIOB, &gpio_initstructure);
 }
 
 /*************************************/
@@ -93,11 +87,11 @@ static void dma_config(void)
     nvic_irq_enable(DMA1_Channel1_IRQn, 2, 2);
     dma_reset(DMA1_CHANNEL1);
     dma_default_para_init(&dma_init_struct);
-    dma_init_struct.buffer_size = 1; //15
+    dma_init_struct.buffer_size = 8;
     dma_init_struct.direction = DMA_DIR_PERIPHERAL_TO_MEMORY;
     dma_init_struct.memory_base_addr = (uint32_t)adc1_ordinary_valuetab;
     dma_init_struct.memory_data_width = DMA_MEMORY_DATA_WIDTH_HALFWORD;
-    dma_init_struct.memory_inc_enable = FALSE;
+    dma_init_struct.memory_inc_enable = TRUE;
     dma_init_struct.peripheral_base_addr = (uint32_t) & (ADC1->odt);
     dma_init_struct.peripheral_data_width = DMA_PERIPHERAL_DATA_WIDTH_HALFWORD;
     dma_init_struct.peripheral_inc_enable = FALSE;
@@ -119,12 +113,19 @@ static void adc_config(void)
     crm_adc_clock_div_set(CRM_ADC_DIV_6);
 
     adc_base_default_para_init(&adc_base_struct);
-    adc_base_struct.sequence_mode = FALSE;
+    adc_base_struct.sequence_mode = TRUE;
     adc_base_struct.repeat_mode = TRUE;
     adc_base_struct.data_align = ADC_RIGHT_ALIGNMENT;
-    adc_base_struct.ordinary_channel_length = 1;
+    adc_base_struct.ordinary_channel_length = 8;
     adc_base_config(ADC1, &adc_base_struct);
-    adc_ordinary_channel_set(ADC1, ADC_CHANNEL_16, 1, ADC_SAMPLETIME_239_5);
+    adc_ordinary_channel_set(ADC1, ADC_CHANNEL_0, 1, ADC_SAMPLETIME_239_5);
+    adc_ordinary_channel_set(ADC1, ADC_CHANNEL_1, 2, ADC_SAMPLETIME_239_5);
+    adc_ordinary_channel_set(ADC1, ADC_CHANNEL_2, 3, ADC_SAMPLETIME_239_5);
+    adc_ordinary_channel_set(ADC1, ADC_CHANNEL_3, 4, ADC_SAMPLETIME_239_5);
+    adc_ordinary_channel_set(ADC1, ADC_CHANNEL_4, 5, ADC_SAMPLETIME_239_5);
+    adc_ordinary_channel_set(ADC1, ADC_CHANNEL_5, 6, ADC_SAMPLETIME_239_5);
+    adc_ordinary_channel_set(ADC1, ADC_CHANNEL_6, 7, ADC_SAMPLETIME_239_5);
+    adc_ordinary_channel_set(ADC1, ADC_CHANNEL_16, 8, ADC_SAMPLETIME_239_5);
     adc_ordinary_conversion_trigger_set(ADC1, ADC12_ORDINARY_TRIG_SOFTWARE, TRUE);
     adc_dma_mode_enable(ADC1, TRUE);
     adc_tempersensor_vintrv_enable(TRUE);
@@ -362,6 +363,10 @@ int main(void)
 
     eMB_AddReadOnlyReg(&rom_check_crc, 0, 1);
     eMB_AddReadOnlyReg(&sw_version, 1, 1);
+    
+    eMB_AddReadOnlyReg(&ChA.rms_voltage, 2, 1);
+    eMB_AddReadOnlyReg(&ChA.rms_current, 5, 1);
+    eMB_AddReadOnlyReg(&ChB.rms_current, 6, 1);
 
     eMB_AddReadOnlyReg(&ChA.period, 15, 1);
     eMB_AddReadOnlyReg(&ChB.period, 16, 1);
@@ -370,6 +375,15 @@ int main(void)
     eMB_AddReadWriteReg(&ChA.set_duty, 20, 1);
     eMB_AddReadOnlyReg(&ChB.set_duty, 21, 1);
     eMB_AddReadWriteReg(&ChB.set_duty, 21, 1);
+
+    eMB_AddReadOnlyReg(&ChA.output_power, 25, 1);
+    eMB_AddReadOnlyReg(&ChB.output_power, 26, 1);
+
+    eMB_AddReadOnlyReg(&ChA.rms_plate_temp, 35, 1);
+    eMB_AddReadOnlyReg(&ChB.rms_plate_temp, 36, 1);
+
+    eMB_AddReadOnlyReg(&ChA.rms_igbt_temp, 40, 1);
+    eMB_AddReadOnlyReg(&ChB.rms_igbt_temp, 41, 1);
 
     eMB_AddReadOnlyReg(&ChA.pulse_dedect_with, 45, 1);
     eMB_AddReadWriteReg(&ChA.pulse_dedect_with, 45, 1);
@@ -463,7 +477,7 @@ void led_task_function(void *pvParameters)
     {
         at32_led_toggle(LED3);
         vTaskDelay(500);
-        mcu_temp = (ADC_TEMP_BASE - (double)adc1_ordinary_valuetab[0][0] * ADC_VREF / 4096) / ADC_TEMP_SLOPE + 25;
+        mcu_temp = (ADC_TEMP_BASE - (double)adc1_ordinary_valuetab[7] * ADC_VREF / 4096) / ADC_TEMP_SLOPE + 25;
     }
 }
 

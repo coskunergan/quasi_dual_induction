@@ -26,6 +26,15 @@
 #define PULSE_DEDECT_PERIOD 1000 // 1sn
 #define SURGE_LOCK_TIMEOUT 10000 // 10sn
 
+#define TICK_PERIOD             1e-3 /*1mS*/
+
+#define RMS_CALC_PERIOD             20e-3   /*20mS*/
+#define CURRENT_RMS_SAMPLE_NUM      256
+#define VOLTAGE_RMS_SAMPLE_NUM      256
+#define IGBT_TEMP_RMS_SAMPLE_NUM    256
+#define PLATE_TEMP_RMS_SAMPLE_NUM   256
+#define CONVERT_POWER(u,i)    ((u * i) / 2850) //ok
+
 typedef enum
 {
     IDLE = 0,
@@ -63,10 +72,10 @@ public:
     uint16_t captured_period;
     uint16_t pulse_count;
     uint16_t dedect_period;
-    uint16_t *adc_current;
-    uint16_t *adc_voltage;
-    uint16_t *adc_igbt_temp;
-    uint16_t *adc_plate_temp;
+    uint16_t adc_current;
+    uint16_t adc_voltage;
+    uint16_t adc_igbt_temp;
+    uint16_t adc_plate_temp;
     uint16_t rms_current;
     uint16_t rms_voltage;
     uint16_t rms_igbt_temp;
@@ -74,12 +83,17 @@ public:
     uint16_t set_power;
     uint16_t output_power;
     uint16_t frequency;
-    uint16_t surge_burst_count;
+    uint16_t ch_disable_count;
     uint16_t pulse_dedect_with;
     uint8_t fan_speed;
     Dedect_t dedect_state;
 private:
     System_Flags_t flags;
+    uint32_t rms_sum_current;
+    uint32_t rms_sum_voltage;
+    uint32_t rms_sum_igbt_temp;
+    uint32_t rms_sum_plate_temp;
+    uint16_t rms_calc_timer;
 };
 
 #endif //__QUASI_DRIVER_H
