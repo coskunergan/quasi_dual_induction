@@ -363,18 +363,21 @@ int main(void)
 
     eMB_AddReadOnlyReg(&rom_check_crc, 0, 1);
     eMB_AddReadOnlyReg(&sw_version, 1, 1);
-    
+
     eMB_AddReadOnlyReg(&ChA.rms_voltage, 2, 1);
     eMB_AddReadOnlyReg(&ChA.rms_current, 5, 1);
     eMB_AddReadOnlyReg(&ChB.rms_current, 6, 1);
 
+    eMB_AddReadOnlyReg(&ChA.set_duty, 10, 1);
+    eMB_AddReadOnlyReg(&ChB.set_duty, 11, 1);
+
     eMB_AddReadOnlyReg(&ChA.period, 15, 1);
     eMB_AddReadOnlyReg(&ChB.period, 16, 1);
 
-    eMB_AddReadOnlyReg(&ChA.set_duty, 20, 1);
-    eMB_AddReadWriteReg(&ChA.set_duty, 20, 1);
-    eMB_AddReadOnlyReg(&ChB.set_duty, 21, 1);
-    eMB_AddReadWriteReg(&ChB.set_duty, 21, 1);
+    eMB_AddReadOnlyReg(&ChA.set_power, 20, 1);
+    eMB_AddReadWriteReg(&ChA.set_power, 20, 1);
+    eMB_AddReadOnlyReg(&ChB.set_power, 21, 1);
+    eMB_AddReadWriteReg(&ChB.set_power, 21, 1);
 
     eMB_AddReadOnlyReg(&ChA.output_power, 25, 1);
     eMB_AddReadOnlyReg(&ChB.output_power, 26, 1);
@@ -385,8 +388,9 @@ int main(void)
     eMB_AddReadOnlyReg(&ChA.rms_igbt_temp, 40, 1);
     eMB_AddReadOnlyReg(&ChB.rms_igbt_temp, 41, 1);
 
-    eMB_AddReadOnlyReg(&ChA.pulse_dedect_with, 45, 1);
-    eMB_AddReadWriteReg(&ChA.pulse_dedect_with, 45, 1);
+    eMB_AddReadOnlyReg(&ChB.adc_current, 45, 1);// TEST
+
+    //eMB_AddReadWriteReg(&ChA.pulse_dedect_with, 45, 1);
 
     eMB_AddReadOnlyReg(&mcu_temp, 46, 1);
     eMB_AddReadOnlyReg(&ChA.pulse_count, 47, 1);
@@ -475,7 +479,7 @@ void led_task_function(void *pvParameters)
     printf("Led Task Start.\r\n");
     while(1)
     {
-        at32_led_toggle(LED3);
+        //at32_led_toggle(LED3);
         vTaskDelay(500);
         mcu_temp = (ADC_TEMP_BASE - (double)adc1_ordinary_valuetab[7] * ADC_VREF / 4096) / ADC_TEMP_SLOPE + 25;
     }

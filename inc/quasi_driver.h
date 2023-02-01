@@ -10,25 +10,30 @@
 #define __QUASI_DRIVER_H
 
 #include "at32f421_board.h"
+#include "pi_controller.h"
 
 #define PWM_PERIOD_MAX 6650 // ~18KHz
 #define PWM_PERIOD_MIN 2800 // ~40KHz
 #define PWM_OVERFLOW_LIMIT  0xFFFF
 #define TIMER_GUARD_DELTA 600
 
-#define PWM_START_DUTY    225
-#define DUTY_RAMP_VALUE   10
-#define PULSE_STABLE_COUNT 128
+#define PWM_START_DUTY      225
+#define SHUT_OFF_DUTY_LIMIT 400
+#define DUTY_RAMP_VALUE     20
+#define PULSE_STABLE_COUNT  128
 
-#define SET_PWM_MAX 2000
-#define SET_PWM_MIN 0
+#define SET_PWM_MAX 1750
+#define SET_PWM_MIN (PWM_START_DUTY + DUTY_RAMP_VALUE)
+
+#define SET_MAX_POWER 1500
 
 #define PULSE_DEDECT_PERIOD 1000 // 1sn
 #define SURGE_LOCK_TIMEOUT 10000 // 10sn
+#define POWER_ON_DISABLE_PERIOD 1000 // 1sn
+#define STOP_DISABLE_PERIOD  1000 // 1sn
 
-#define TICK_PERIOD             1e-3 /*1mS*/
+#define PI_CALC_PERIOD 10 // 10mSn
 
-#define RMS_CALC_PERIOD             20e-3   /*20mS*/
 #define CURRENT_RMS_SAMPLE_NUM      256
 #define VOLTAGE_RMS_SAMPLE_NUM      256
 #define IGBT_TEMP_RMS_SAMPLE_NUM    256
@@ -47,10 +52,11 @@ typedef union
     uint32_t value;
     struct
     {
-        uint32_t pan_state  : 1;
-        uint32_t burn_state : 1;
-        uint32_t restart    : 1;
-        uint32_t fail : 1;
+        uint32_t pan_state      : 1;
+        uint32_t stable_state   : 1;
+        uint32_t burn_state     : 1;        
+        uint32_t restart        : 1;
+        uint32_t fail           : 1;
     } bits;
 } System_Flags_t;
 
@@ -63,7 +69,7 @@ public:
     void adc_done();
     void zero_cross();
     void surge_burst();
-    bool tmr_overflow(volatile uint32_t*);
+    bool tmr_overflow(volatile uint32_t *);
     void tmr_capture(uint32_t);
     uint16_t set_duty;
     uint16_t duty;
@@ -93,7 +99,10 @@ private:
     uint32_t rms_sum_voltage;
     uint32_t rms_sum_igbt_temp;
     uint32_t rms_sum_plate_temp;
-    uint16_t rms_calc_timer;
+    uint32_t pi_calc_timer;
+    pi_controller pi_pwm{16, 256, SET_PWM_MIN, SET_PWM_MAX};
+    //pi_controller pi_igbt_temp{2, 256, 0, SET_MAX_POWER};
+    //pi_controller pi_plate_temp{2, 256, 0, SET_MAX_POWER};
 };
 
 #endif //__QUASI_DRIVER_H

@@ -197,7 +197,7 @@ void DMA1_Channel1_IRQHandler(void)
 
 // /*************************************/
 
-void TMR3_GLOBAL_IRQHandler(void)
+void TMR3_GLOBAL_IRQHandler(void) // CH:B
 {
     if(tmr_flag_get(TMR3, TMR_C1_FLAG) != RESET)
     {
@@ -265,8 +265,8 @@ void TMR1_CH_IRQHandler(void)
 
 /*************************************/
 
-void TMR1_BRK_OVF_TRG_HALL_IRQHandler(void)
-{
+void TMR1_BRK_OVF_TRG_HALL_IRQHandler(void) // CH:A
+{             
     if(tmr_flag_get(TMR1, TMR_TRIGGER_FLAG) != RESET)
     {
         tmr_flag_clear(TMR1, TMR_TRIGGER_FLAG);
@@ -277,12 +277,12 @@ void TMR1_BRK_OVF_TRG_HALL_IRQHandler(void)
         tmr_flag_clear(TMR1, TMR_OVF_FLAG);
 
         if(ChA.tmr_overflow((uint32_t *)&TMR1->cval))
-        {
-            tmr_sub_mode_select(TMR1, TMR_SUB_RESET_MODE); // TRG ON
+        {                        
+            tmr_sub_mode_select(TMR1, TMR_SUB_RESET_MODE); // TRG ON                                             
         }
         else
-        {
-            tmr_sub_mode_select(TMR1, TMR_SUB_MODE_DIABLE); // TRG OFF
+        {                        
+            tmr_sub_mode_select(TMR1, TMR_SUB_MODE_DIABLE); // TRG OFF         
         }
     }
     tmr_channel_value_set(TMR1, TMR_SELECT_CHANNEL_2, ChA.duty + TIMER_GUARD_DELTA);
