@@ -24,6 +24,26 @@ quasi_driver::quasi_driver()
 
 void quasi_driver::tick_ms()
 {
+    //------------------------------------
+    zero_cross_timer++;
+    if(flags.bits.zero_cross == true)
+    {
+        rms_period = (rms_period == 0) ? 1 : rms_period;
+        rms_period = (rms_period + ((rms_sum_period / PERIOD_RMS_SAMPLE_NUM) / rms_period)) / 2;
+        rms_current = (rms_current == 0) ? 1 : rms_current;
+        rms_current = (rms_current + ((rms_sum_current / CURRENT_RMS_SAMPLE_NUM) / rms_current)) / 2;
+        rms_voltage = (rms_voltage == 0) ? 1 : rms_voltage;
+        rms_voltage = (rms_voltage + ((rms_sum_voltage / VOLTAGE_RMS_SAMPLE_NUM) / rms_voltage)) / 2;
+        rms_igbt_temp = (rms_igbt_temp == 0) ? 1 : rms_igbt_temp;
+        rms_igbt_temp = (rms_igbt_temp + ((rms_sum_igbt_temp / IGBT_TEMP_RMS_SAMPLE_NUM) / rms_igbt_temp)) / 2;
+        rms_plate_temp = (rms_plate_temp == 0) ? 1 : rms_plate_temp;
+        rms_plate_temp = (rms_plate_temp + ((rms_sum_plate_temp / PLATE_TEMP_RMS_SAMPLE_NUM) / rms_plate_temp)) / 2;
+        output_power = CONVERT_POWER(rms_voltage, rms_current);
+        voltage = CONVERT_VOLTAGE(rms_voltage);
+        set_duty = (uint16_t)pi_pwm.update(set_power, output_power);
+        flags.bits.zero_cross = false;
+    }
+    //------------------------------------
     if(ch_disable_count)
     {
         ch_disable_count--;
@@ -53,21 +73,11 @@ void quasi_driver::tick_ms()
                 {
                     if(flags.bits.stable_state == true)
                     {
-                        //------------------------------
-                        if(pi_calc_timer == 0)
-                        {
-                            pi_calc_timer = PI_CALC_PERIOD;
-                            set_duty = (uint16_t)pi_pwm.update(set_power, output_power);
-                        }
-                        else
-                        {
-                            --pi_calc_timer;
-                        }
                         //-------------- Duty Control Area ------------
-                        if(set_duty > SET_PWM_MAX) // ???????? kaldırılabilir
-                        {
-                            set_duty = SET_PWM_MAX;
-                        }
+                        // if(set_duty > SET_PWM_MAX) // ???????? kaldırılabilir
+                        // {
+                        //     set_duty = SET_PWM_MAX;
+                        // }
                         if((set_power == 0) && (output_power < SHUT_OFF_POWER_LIMIT))
                         {
                             ch_disable_count += STOP_DISABLE_PERIOD;
@@ -112,7 +122,10 @@ void quasi_driver::tick_ms()
                             {
                                 captured_period = PWM_PERIOD_MIN;
                             }
-                            flags.bits.pan_state = true;
+                            else
+                            {
+                                flags.bits.pan_state = true;
+                            }
                         }
                     }
                 }
@@ -135,7 +148,6 @@ void quasi_driver::stop()
     flags.bits.pan_state = false;
     flags.bits.stable_state = false;
     dedect_state = IDLE;
-    pi_calc_timer = 0;
     dedect_period = 0;
     pi_pwm.clear();
 }
@@ -158,17 +170,13 @@ void quasi_driver::adc_done()
 
 void quasi_driver::zero_cross()
 {
-    rms_current = (rms_current == 0) ? 1 : rms_current;
-    rms_current = (rms_current + ((rms_sum_current / CURRENT_RMS_SAMPLE_NUM) / rms_current)) / 2;
-    rms_voltage = (rms_voltage == 0) ? 1 : rms_voltage;
-    rms_voltage = (rms_voltage + ((rms_sum_voltage / VOLTAGE_RMS_SAMPLE_NUM) / rms_voltage)) / 2;
-    rms_igbt_temp = (rms_igbt_temp == 0) ? 1 : rms_igbt_temp;
-    rms_igbt_temp = (rms_igbt_temp + ((rms_sum_igbt_temp / IGBT_TEMP_RMS_SAMPLE_NUM) / rms_igbt_temp)) / 2;
-    rms_plate_temp = (rms_plate_temp == 0) ? 1 : rms_plate_temp;
-    rms_plate_temp = (rms_plate_temp + ((rms_sum_plate_temp / PLATE_TEMP_RMS_SAMPLE_NUM) / rms_plate_temp)) / 2;
-    output_power = CONVERT_POWER(rms_voltage, rms_current);
+    if(zero_cross_timer > 12 && zero_cross_timer < 28)
+    {
+        frequency = 1000 / zero_cross_timer;
+        zero_cross_timer = 0;
+        flags.bits.zero_cross = true;
+    }        
 }
-
 /*************************************/
 
 void quasi_driver::surge_burst()
@@ -237,6 +245,8 @@ void quasi_driver::tmr_capture(uint32_t x)
     {
         captured_period = x - captured_period;
     }
+    rms_sum_period -= rms_sum_period / PERIOD_RMS_SAMPLE_NUM;
+    rms_sum_period += x * x;
 }
 
 /*************************************/

@@ -41,7 +41,9 @@
 #define VOLTAGE_RMS_SAMPLE_NUM      256
 #define IGBT_TEMP_RMS_SAMPLE_NUM    256
 #define PLATE_TEMP_RMS_SAMPLE_NUM   256
-#define CONVERT_POWER(u,i)    ((u * i) / 2850) //ok
+#define PERIOD_RMS_SAMPLE_NUM       256
+#define CONVERT_POWER(u,i)    ((u * i) / 2880) //ok
+#define CONVERT_VOLTAGE(u)    ((u * 10) / 134) //ok
 
 typedef enum
 {
@@ -58,6 +60,7 @@ typedef union
         uint32_t pan_state      : 1;
         uint32_t stable_state   : 1;
         uint32_t burn_state     : 1;
+        uint32_t zero_cross     : 1;
         uint32_t restart        : 1;
         uint32_t fail           : 1;
     } bits;
@@ -68,19 +71,13 @@ class quasi_driver
 public:
     quasi_driver();
     void tick_ms();
-    void stop();
     void adc_done();
     void zero_cross();
     void surge_burst();
     bool tmr_overflow(volatile uint32_t *);
     void tmr_capture(uint32_t);
-    uint16_t set_duty;
     volatile uint16_t duty;
     volatile uint16_t period;
-    uint16_t stable_count;
-    uint16_t captured_period;
-    uint16_t pulse_count;
-    uint16_t dedect_period;
     uint16_t adc_current;
     uint16_t adc_voltage;
     uint16_t adc_igbt_temp;
@@ -89,20 +86,29 @@ public:
     uint16_t rms_voltage;
     uint16_t rms_igbt_temp;
     uint16_t rms_plate_temp;
+    uint16_t rms_period;
+    uint16_t set_duty;
     uint16_t set_power;
     uint16_t output_power;
     uint16_t frequency;
-    uint16_t ch_disable_count;
+    uint16_t voltage;
     uint16_t pulse_dedect_with;
     uint8_t fan_speed;
-    Dedect_t dedect_state;
+    uint16_t captured_period;
+    uint16_t pulse_count;
 private:
+    void stop();
+    uint16_t ch_disable_count;
+    Dedect_t dedect_state;
+    uint16_t dedect_period;
+    uint16_t stable_count;
     System_Flags_t flags;
     uint32_t rms_sum_current;
     uint32_t rms_sum_voltage;
     uint32_t rms_sum_igbt_temp;
     uint32_t rms_sum_plate_temp;
-    uint32_t pi_calc_timer;
+    uint32_t rms_sum_period;
+    uint16_t zero_cross_timer;
     pi_controller pi_pwm{16, 256, SET_PWM_MIN, SET_PWM_MAX};
     //pi_controller pi_igbt_temp{2, 256, 0, SET_MAX_POWER};
     //pi_controller pi_plate_temp{2, 256, 0, SET_MAX_POWER};
