@@ -34,83 +34,90 @@ void quasi_driver::tick_ms()
     }
     else
     {
-        if(flags.bits.pan_state == true)
+        if(rms_igbt_temp < TERMAL_SHUT_DOWN_LIMIT) // termal shut down
         {
-            if(flags.bits.burn_state == false)
-            {
-                flags.bits.burn_state = true;
-                duty = PWM_START_DUTY;
-                period = captured_period;
-                stable_count = PULSE_STABLE_COUNT;
-            }
-            else
-            {
-                if(flags.bits.stable_state == true)
-                {
-                    //------------------------------
-                    if(pi_calc_timer == 0)
-                    {
-                        pi_calc_timer = PI_CALC_PERIOD;
-                        set_duty = (uint16_t)pi_pwm.update(set_power, output_power);
-                    }
-                    else
-                    {
-                        --pi_calc_timer;
-                    }
-                    //-------------- Duty Control Area ------------
-                    if(set_duty > SET_PWM_MAX) // ???????? kaldırılabilir
-                    {
-                        set_duty = SET_PWM_MAX;
-                    }
-                    if((set_power == 0) && (set_duty < SHUT_OFF_DUTY_LIMIT))
-                    {
-                        ch_disable_count += STOP_DISABLE_PERIOD;
-                    }
-                    else
-                    {
-                        if(duty > set_duty)
-                        {
-                            --duty;
-                        }
-                        else if(duty < set_duty)
-                        {
-                            ++duty;
-                        }
-                    }
-                }
-            }
+            ch_disable_count += TERMAL_SHUT_DOWN_PERIOD;
         }
         else
         {
-            //-------------- Pan Dedect Area ------------
-            if(set_power)
+            if(flags.bits.pan_state == true)
             {
-                if(dedect_period == 0)
+                if(flags.bits.burn_state == false)
                 {
-                    dedect_period = PULSE_DEDECT_PERIOD;
-                    dedect_state = START;
+                    flags.bits.burn_state = true;
+                    duty = PWM_START_DUTY;
+                    period = captured_period;
+                    stable_count = PULSE_STABLE_COUNT;
                 }
                 else
                 {
-                    --dedect_period;
-                }
-                if(dedect_period == (PULSE_DEDECT_PERIOD - 50))
-                {
-                    if(pulse_count > 1 && pulse_count < 4)
+                    if(flags.bits.stable_state == true)
                     {
-                        if(captured_period > PWM_PERIOD_MAX)
+                        //------------------------------
+                        if(pi_calc_timer == 0)
                         {
-                            captured_period = PWM_PERIOD_MAX;
+                            pi_calc_timer = PI_CALC_PERIOD;
+                            set_duty = (uint16_t)pi_pwm.update(set_power, output_power);
                         }
-                        else if(captured_period < PWM_PERIOD_MIN)
+                        else
                         {
-                            captured_period = PWM_PERIOD_MIN;
+                            --pi_calc_timer;
                         }
-                        flags.bits.pan_state = true;
+                        //-------------- Duty Control Area ------------
+                        if(set_duty > SET_PWM_MAX) // ???????? kaldırılabilir
+                        {
+                            set_duty = SET_PWM_MAX;
+                        }
+                        if((set_power == 0) && (output_power < SHUT_OFF_POWER_LIMIT))
+                        {
+                            ch_disable_count += STOP_DISABLE_PERIOD;
+                        }
+                        else
+                        {
+                            if(duty > set_duty)
+                            {
+                                --duty;
+                            }
+                            else if(duty < set_duty)
+                            {
+                                ++duty;
+                            }
+                        }
                     }
                 }
             }
-            //------------------------------
+            else
+            {
+                //-------------- Pan Dedect Area ------------
+                if(set_power)
+                {
+                    if(dedect_period == 0)
+                    {
+                        dedect_period = PULSE_DEDECT_PERIOD;
+                        dedect_state = START;
+                    }
+                    else
+                    {
+                        --dedect_period;
+                    }
+                    if(dedect_period == (PULSE_DEDECT_PERIOD - 50))
+                    {
+                        if(pulse_count > 1 && pulse_count < 4)
+                        {
+                            if(captured_period > PWM_PERIOD_MAX)
+                            {
+                                captured_period = PWM_PERIOD_MAX;
+                            }
+                            else if(captured_period < PWM_PERIOD_MIN)
+                            {
+                                captured_period = PWM_PERIOD_MIN;
+                            }
+                            flags.bits.pan_state = true;
+                        }
+                    }
+                }
+                //------------------------------
+            }
         }
     }
 }

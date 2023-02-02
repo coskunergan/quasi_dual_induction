@@ -368,11 +368,11 @@ int main(void)
     eMB_AddReadOnlyReg(&ChA.rms_current, 5, 1);
     eMB_AddReadOnlyReg(&ChB.rms_current, 6, 1);
 
-    eMB_AddReadOnlyReg(&ChA.set_duty, 10, 1);
-    eMB_AddReadOnlyReg(&ChB.set_duty, 11, 1);
+    eMB_AddReadOnlyReg((uint16_t *)&ChA.duty, 10, 1);
+    eMB_AddReadOnlyReg((uint16_t *)&ChB.duty, 11, 1);
 
-    eMB_AddReadOnlyReg(&ChA.period, 15, 1);
-    eMB_AddReadOnlyReg(&ChB.period, 16, 1);
+    eMB_AddReadOnlyReg((uint16_t *)&ChA.period, 15, 1);
+    eMB_AddReadOnlyReg((uint16_t *)&ChB.period, 16, 1);
 
     eMB_AddReadOnlyReg(&ChA.set_power, 20, 1);
     eMB_AddReadWriteReg(&ChA.set_power, 20, 1);

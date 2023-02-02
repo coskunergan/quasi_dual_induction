@@ -18,11 +18,14 @@
 #define TIMER_GUARD_DELTA 600
 
 #define PWM_START_DUTY      225
-#define SHUT_OFF_DUTY_LIMIT 400
+#define SHUT_OFF_POWER_LIMIT 1000
 #define DUTY_RAMP_VALUE     20
 #define PULSE_STABLE_COUNT  128
 
-#define SET_PWM_MAX 1750
+#define TERMAL_SHUT_DOWN_LIMIT 3600
+#define TERMAL_SHUT_DOWN_PERIOD 5000 // 5sn
+
+#define SET_PWM_MAX 1800 //~1500W
 #define SET_PWM_MIN (PWM_START_DUTY + DUTY_RAMP_VALUE)
 
 #define SET_MAX_POWER 1500
@@ -54,7 +57,7 @@ typedef union
     {
         uint32_t pan_state      : 1;
         uint32_t stable_state   : 1;
-        uint32_t burn_state     : 1;        
+        uint32_t burn_state     : 1;
         uint32_t restart        : 1;
         uint32_t fail           : 1;
     } bits;
@@ -72,8 +75,8 @@ public:
     bool tmr_overflow(volatile uint32_t *);
     void tmr_capture(uint32_t);
     uint16_t set_duty;
-    uint16_t duty;
-    uint16_t period;
+    volatile uint16_t duty;
+    volatile uint16_t period;
     uint16_t stable_count;
     uint16_t captured_period;
     uint16_t pulse_count;
