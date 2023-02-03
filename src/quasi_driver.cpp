@@ -17,6 +17,7 @@ quasi_driver::quasi_driver()
     flags.value = 0;
     pulse_dedect_with = 500;
     ch_disable_count = POWER_ON_DISABLE_PERIOD;
+    zero_cross_timer = 0;
     stop();
 }
 
@@ -26,7 +27,7 @@ void quasi_driver::tick_ms()
 {
     //------------------------------------
     zero_cross_timer++;
-    if(flags.bits.zero_cross == true)
+    if(flags.bits.zero_cross == true)// per. 20mSn
     {
         rms_period = (rms_period == 0) ? 1 : rms_period;
         rms_period = (rms_period + ((rms_sum_period / PERIOD_RMS_SAMPLE_NUM) / rms_period)) / 2;
@@ -40,14 +41,44 @@ void quasi_driver::tick_ms()
         rms_plate_temp = (rms_plate_temp + ((rms_sum_plate_temp / PLATE_TEMP_RMS_SAMPLE_NUM) / rms_plate_temp)) / 2;
         output_power = CONVERT_POWER(rms_voltage, rms_current);
         voltage = CONVERT_VOLTAGE(rms_voltage);
-        set_duty = (uint16_t)pi_pwm.update(set_power, output_power);
+        available_power = set_power;
+        if(flags.bits.ppg_max_flag == true)
+        {
+            flags.bits.ppg_max_flag = false;
+            reduce_power += 200;
+        }
+        if(flags.bits.ppg_limit_flag == true)
+        {
+            flags.bits.ppg_limit_flag = false;
+            ++reduce_power;
+        }
+        else
+        {
+            if(reduce_power)
+            {
+                --reduce_power;
+            }
+        }
+        if(available_power > reduce_power)
+        {
+            available_power -= reduce_power;
+        }
+        else
+        {
+            available_power = 0;
+        }
+        set_duty = (uint16_t)pi_pwm.update(available_power, output_power);
+        if((set_duty > output_power) && ((set_duty - output_power) > DUTY_AND_POWER_RANGE_LIMIT))
+        {
+            ch_disable_count += STOP_DISABLE_PERIOD;
+        }
         flags.bits.zero_cross = false;
     }
     //------------------------------------
     if(ch_disable_count)
     {
         ch_disable_count--;
-        if(duty)
+        if(flags.bits.burn_state == true)
         {
             stop();
         }
@@ -74,11 +105,7 @@ void quasi_driver::tick_ms()
                     if(flags.bits.stable_state == true)
                     {
                         //-------------- Duty Control Area ------------
-                        // if(set_duty > SET_PWM_MAX) // ???????? kaldırılabilir
-                        // {
-                        //     set_duty = SET_PWM_MAX;
-                        // }
-                        if((set_power == 0) && (output_power < SHUT_OFF_POWER_LIMIT))
+                        if((available_power == 0) && (output_power < SHUT_OFF_POWER_LIMIT))
                         {
                             ch_disable_count += STOP_DISABLE_PERIOD;
                         }
@@ -99,7 +126,7 @@ void quasi_driver::tick_ms()
             else
             {
                 //-------------- Pan Dedect Area ------------
-                if(set_power)
+                if(available_power)
                 {
                     if(dedect_period == 0)
                     {
@@ -149,6 +176,7 @@ void quasi_driver::stop()
     flags.bits.stable_state = false;
     dedect_state = IDLE;
     dedect_period = 0;
+    reduce_power = 0;
     pi_pwm.clear();
 }
 
@@ -175,14 +203,33 @@ void quasi_driver::zero_cross()
         frequency = 1000 / zero_cross_timer;
         zero_cross_timer = 0;
         flags.bits.zero_cross = true;
-    }        
+    }
+    else if(zero_cross_timer > 50)
+    {
+        zero_cross_timer = 0;
+    }
 }
+
 /*************************************/
 
 void quasi_driver::surge_burst()
 {
     duty = 0;
     ch_disable_count += SURGE_LOCK_TIMEOUT;
+}
+
+/*************************************/
+
+void quasi_driver::int_ppg_limit()
+{
+    flags.bits.ppg_limit_flag = true;
+}
+
+/*************************************/
+
+void quasi_driver::int_ppg_max()
+{
+    flags.bits.ppg_max_flag = true;
 }
 
 /*************************************/

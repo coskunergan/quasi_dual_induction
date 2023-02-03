@@ -149,6 +149,7 @@ static void exti_config(void)
 
     crm_periph_clock_enable(CRM_SCFG_PERIPH_CLOCK, TRUE);
     crm_periph_clock_enable(CRM_GPIOA_PERIPH_CLOCK, TRUE);
+    crm_periph_clock_enable(CRM_GPIOB_PERIPH_CLOCK, TRUE);
     crm_periph_clock_enable(CRM_GPIOF_PERIPH_CLOCK, TRUE);
 
     scfg_exint_line_config(SCFG_PORT_SOURCE_GPIOA, SCFG_PINS_SOURCE7);
@@ -172,6 +173,39 @@ static void exti_config(void)
     exint_init(&surge_exint_init_struct);
     exint_flag_clear(EXINT_LINE_0); // Surge pin ~250V
     nvic_irq_enable(EXINT1_0_IRQn, 1, 0);
+
+    scfg_exint_line_config(SCFG_PORT_SOURCE_GPIOF, SCFG_PINS_SOURCE1);
+
+    exint_default_para_init(&surge_exint_init_struct);
+    surge_exint_init_struct.line_enable = TRUE;
+    surge_exint_init_struct.line_mode = EXINT_LINE_INTERRUPUT;
+    surge_exint_init_struct.line_select = EXINT_LINE_1;
+    surge_exint_init_struct.line_polarity = EXINT_TRIGGER_FALLING_EDGE;
+    exint_init(&surge_exint_init_struct);
+    exint_flag_clear(EXINT_LINE_1); // INT_PPG2 pin
+    nvic_irq_enable(EXINT1_0_IRQn, 1, 0);    
+
+    scfg_exint_line_config(SCFG_PORT_SOURCE_GPIOB, SCFG_PINS_SOURCE3);
+
+    exint_default_para_init(&surge_exint_init_struct);
+    surge_exint_init_struct.line_enable = TRUE;
+    surge_exint_init_struct.line_mode = EXINT_LINE_INTERRUPUT;
+    surge_exint_init_struct.line_select = EXINT_LINE_3;
+    surge_exint_init_struct.line_polarity = EXINT_TRIGGER_FALLING_EDGE;
+    exint_init(&surge_exint_init_struct);
+    exint_flag_clear(EXINT_LINE_3); // INT_PPG1 pin
+    nvic_irq_enable(EXINT3_2_IRQn, 2, 2);      
+
+    scfg_exint_line_config(SCFG_PORT_SOURCE_GPIOB, SCFG_PINS_SOURCE6);
+
+    exint_default_para_init(&surge_exint_init_struct);
+    surge_exint_init_struct.line_enable = TRUE;
+    surge_exint_init_struct.line_mode = EXINT_LINE_INTERRUPUT;
+    surge_exint_init_struct.line_select = EXINT_LINE_6;
+    surge_exint_init_struct.line_polarity = EXINT_TRIGGER_FALLING_EDGE;
+    exint_init(&surge_exint_init_struct);
+    exint_flag_clear(EXINT_LINE_6); // INT_PPG pin
+    nvic_irq_enable(EXINT15_4_IRQn, 2, 2);        
 }
 
 /*************************************/
@@ -395,8 +429,8 @@ int main(void)
     //eMB_AddReadWriteReg(&ChA.pulse_dedect_with, 45, 1);
 
     eMB_AddReadOnlyReg(&mcu_temp, 46, 1);
-    eMB_AddReadOnlyReg(&ChA.pulse_count, 47, 1);
-    eMB_AddReadOnlyReg(&ChA.captured_period, 48, 1);
+    eMB_AddReadOnlyReg(&ChA.available_power, 47, 1);
+    eMB_AddReadOnlyReg(&ChB.available_power, 48, 1);
 
     /* init usart1 */
     uart_print_init(9600); // comment func. for debug!!!

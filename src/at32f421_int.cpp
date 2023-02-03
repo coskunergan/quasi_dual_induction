@@ -238,6 +238,22 @@ void EXINT1_0_IRQHandler(void)
         tmr_sub_mode_select(TMR3, TMR_SUB_MODE_DIABLE); // TRG OFF
         exint_flag_clear(EXINT_LINE_0);
     }
+    if(exint_flag_get(EXINT_LINE_1) != RESET) // INT PPG2 Pin
+    {
+        ChB.int_ppg_limit();
+        exint_flag_clear(EXINT_LINE_1);
+    }
+}
+
+/*************************************/
+
+void EXINT3_2_IRQHandler(void)
+{
+    if(exint_flag_get(EXINT_LINE_3) != RESET) // INT PPG1 Pin
+    {        
+        ChA.int_ppg_limit();
+        exint_flag_clear(EXINT_LINE_3);
+    }      
 }
 
 /*************************************/
@@ -250,6 +266,12 @@ void EXINT15_4_IRQHandler(void)
         ChB.zero_cross();
         exint_flag_clear(EXINT_LINE_7);
     }
+    if(exint_flag_get(EXINT_LINE_6) != RESET) // INT PPG Pin
+    {        
+        ChA.int_ppg_max();
+        ChB.int_ppg_max();
+        exint_flag_clear(EXINT_LINE_6);
+    }    
 }
 
 /*************************************/

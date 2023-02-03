@@ -25,15 +25,15 @@
 #define TERMAL_SHUT_DOWN_LIMIT 3600
 #define TERMAL_SHUT_DOWN_PERIOD 5000 // 5sn
 
-#define SET_PWM_MAX 1800 //~1500W
+#define SET_PWM_MAX 2800 //~1500W
 #define SET_PWM_MIN (PWM_START_DUTY + DUTY_RAMP_VALUE)
-
-#define SET_MAX_POWER 1500
 
 #define PULSE_DEDECT_PERIOD 1000 // 1sn
 #define SURGE_LOCK_TIMEOUT 10000 // 10sn
 #define POWER_ON_DISABLE_PERIOD 1000 // 1sn
 #define STOP_DISABLE_PERIOD  1000 // 1sn
+
+#define DUTY_AND_POWER_RANGE_LIMIT  1000
 
 #define PI_CALC_PERIOD 10 // 10mSn
 
@@ -61,6 +61,8 @@ typedef union
         uint32_t stable_state   : 1;
         uint32_t burn_state     : 1;
         uint32_t zero_cross     : 1;
+        uint32_t ppg_limit_flag : 1;
+        uint32_t ppg_max_flag   : 1;
         uint32_t restart        : 1;
         uint32_t fail           : 1;
     } bits;
@@ -74,6 +76,8 @@ public:
     void adc_done();
     void zero_cross();
     void surge_burst();
+    void int_ppg_limit();
+    void int_ppg_max();
     bool tmr_overflow(volatile uint32_t *);
     void tmr_capture(uint32_t);
     volatile uint16_t duty;
@@ -89,6 +93,7 @@ public:
     uint16_t rms_period;
     uint16_t set_duty;
     uint16_t set_power;
+    uint16_t available_power;
     uint16_t output_power;
     uint16_t frequency;
     uint16_t voltage;
@@ -98,6 +103,7 @@ public:
     uint16_t pulse_count;
 private:
     void stop();
+    uint16_t reduce_power;
     uint16_t ch_disable_count;
     Dedect_t dedect_state;
     uint16_t dedect_period;
