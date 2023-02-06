@@ -43,7 +43,12 @@ void quasi_driver::tick_ms()
         voltage = CONVERT_VOLTAGE(rms_voltage);
         available_power = set_power;
         if(flags.bits.burn_state == true)
-        {            
+        {
+            if(flags.bits.ppg_max_flag == true)
+            {
+                flags.bits.ppg_max_flag = false;
+                ch_disable_count += STOP_DISABLE_PERIOD;
+            }
             if(flags.bits.ppg_limit_flag == true)
             {
                 flags.bits.ppg_limit_flag = false;
@@ -62,7 +67,7 @@ void quasi_driver::tick_ms()
                 available_power = 0;
             }
             set_duty = (uint16_t)pi_pwm.update(available_power, output_power);
-            if((set_duty > output_power) && ((set_duty - output_power) > DUTY_AND_POWER_RANGE_LIMIT))
+            if((available_power == 0) || ((set_duty > output_power) && ((set_duty - output_power) > DUTY_AND_POWER_RANGE_LIMIT)))
             {
                 ch_disable_count += STOP_DISABLE_PERIOD;
             }
@@ -100,20 +105,13 @@ void quasi_driver::tick_ms()
                     if(flags.bits.stable_state == true)
                     {
                         //-------------- Duty Control Area ------------
-                        if((available_power == 0) && (output_power < SHUT_OFF_POWER_LIMIT))
+                        if(duty > set_duty)
                         {
-                            ch_disable_count += STOP_DISABLE_PERIOD;
+                            --duty;
                         }
-                        else
+                        else if(duty < set_duty)
                         {
-                            if(duty > set_duty)
-                            {
-                                --duty;
-                            }
-                            else if(duty < set_duty)
-                            {
-                                ++duty;
-                            }
+                            ++duty;
                         }
                     }
                 }
@@ -166,9 +164,7 @@ void quasi_driver::stop()
     period = PWM_PERIOD_MAX;
     stable_count = 0;
     pulse_count = 0;
-    flags.bits.burn_state = false;
-    flags.bits.pan_state = false;
-    flags.bits.stable_state = false;
+    flags.value = 0;
     dedect_state = IDLE;
     dedect_period = 0;
     reduce_power = 0;
@@ -225,7 +221,6 @@ void quasi_driver::int_ppg_limit()
 void quasi_driver::int_ppg_max()
 {
     flags.bits.ppg_max_flag = true;
-    ch_disable_count += STOP_DISABLE_PERIOD;
 }
 
 /*************************************/
