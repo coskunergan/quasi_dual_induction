@@ -42,35 +42,30 @@ void quasi_driver::tick_ms()
         output_power = CONVERT_POWER(rms_voltage, rms_current);
         voltage = CONVERT_VOLTAGE(rms_voltage);
         available_power = set_power;
-        if(flags.bits.ppg_max_flag == true)
-        {
-            flags.bits.ppg_max_flag = false;
-            reduce_power += 200;
-        }
-        if(flags.bits.ppg_limit_flag == true)
-        {
-            flags.bits.ppg_limit_flag = false;
-            ++reduce_power;
-        }
-        else
-        {
-            if(reduce_power)
+        if(flags.bits.burn_state == true)
+        {            
+            if(flags.bits.ppg_limit_flag == true)
+            {
+                flags.bits.ppg_limit_flag = false;
+                reduce_power += 10;
+            }
+            else if(reduce_power)
             {
                 --reduce_power;
             }
-        }
-        if(available_power > reduce_power)
-        {
-            available_power -= reduce_power;
-        }
-        else
-        {
-            available_power = 0;
-        }
-        set_duty = (uint16_t)pi_pwm.update(available_power, output_power);
-        if((set_duty > output_power) && ((set_duty - output_power) > DUTY_AND_POWER_RANGE_LIMIT))
-        {
-            ch_disable_count += STOP_DISABLE_PERIOD;
+            if(available_power > reduce_power)
+            {
+                available_power -= reduce_power;
+            }
+            else
+            {
+                available_power = 0;
+            }
+            set_duty = (uint16_t)pi_pwm.update(available_power, output_power);
+            if((set_duty > output_power) && ((set_duty - output_power) > DUTY_AND_POWER_RANGE_LIMIT))
+            {
+                ch_disable_count += STOP_DISABLE_PERIOD;
+            }
         }
         flags.bits.zero_cross = false;
     }
@@ -230,6 +225,7 @@ void quasi_driver::int_ppg_limit()
 void quasi_driver::int_ppg_max()
 {
     flags.bits.ppg_max_flag = true;
+    ch_disable_count += STOP_DISABLE_PERIOD;
 }
 
 /*************************************/
