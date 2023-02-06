@@ -66,6 +66,16 @@ void quasi_driver::tick_ms()
             {
                 available_power = 0;
             }
+            uint16_t temp = CONVERT_IGBT_TEMP_TO_POWER(rms_igbt_temp);
+            if(temp < available_power)
+            {
+                available_power = temp;
+            }
+            // temp = CONVERT_PLATE_TEMP_TO_POWER(rms_plate_temp);
+            // if(temp < available_power)
+            // {
+            //     available_power = temp;
+            // }            
             set_duty = (uint16_t)pi_pwm.update(available_power, output_power);
             if((available_power == 0) || ((set_duty > output_power) && ((set_duty - output_power) > DUTY_AND_POWER_RANGE_LIMIT)))
             {
@@ -85,11 +95,11 @@ void quasi_driver::tick_ms()
     }
     else
     {
-        if(rms_igbt_temp < TERMAL_SHUT_DOWN_LIMIT) // termal shut down
-        {
-            ch_disable_count += TERMAL_SHUT_DOWN_PERIOD;
-        }
-        else
+        // if(rms_igbt_temp < TERMAL_SHUT_DOWN_LIMIT) // termal shut down
+        // {
+        //     ch_disable_count += TERMAL_SHUT_DOWN_PERIOD;
+        // }
+        //else
         {
             if(flags.bits.pan_state == true)
             {

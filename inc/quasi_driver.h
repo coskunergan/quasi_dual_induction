@@ -28,6 +28,8 @@
 #define SET_PWM_MAX 3000 //~1500W
 #define SET_PWM_MIN (PWM_START_DUTY + DUTY_RAMP_VALUE)
 
+#define SET_MAX_POWER 3000
+
 #define PULSE_DEDECT_PERIOD 1000 // 1sn
 #define SURGE_LOCK_TIMEOUT 10000 // 10sn
 #define POWER_ON_DISABLE_PERIOD 1000 // 1sn
@@ -44,6 +46,8 @@
 #define PERIOD_RMS_SAMPLE_NUM       256
 #define CONVERT_POWER(u,i)    ((u * i) / 2880) //ok
 #define CONVERT_VOLTAGE(u)    ((u * 10) / 134) //ok
+#define CONVERT_IGBT_TEMP_TO_POWER(t)  ((t > 3600) ? (((t - 3600) * 10) + 1000) : 0)
+#define CONVERT_PLATE_TEMP_TO_POWER(t)  (t) // ?????
 
 typedef enum
 {
