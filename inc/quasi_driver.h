@@ -30,10 +30,12 @@
 
 #define SET_MAX_POWER 3000
 
-#define PULSE_DEDECT_PERIOD 1000 // 1sn
+#define PULSE_DEDECT_PERIOD 50 // x20mSn -> 1sn
 #define SURGE_LOCK_TIMEOUT 10000 // 10sn
 #define POWER_ON_DISABLE_PERIOD 1000 // 1sn
 #define STOP_DISABLE_PERIOD  1000 // 1sn
+#define IGBT_TEMP_DISABLE_PERIOD 10000 // 10sn
+#define PLATE_TEMP_DISABLE_PERIOD 10000 // 10sn
 
 #define DUTY_AND_POWER_RANGE_LIMIT  1000
 
@@ -46,8 +48,6 @@
 #define PERIOD_RMS_SAMPLE_NUM       256
 #define CONVERT_POWER(u,i)    ((u * i) / 2880) //ok
 #define CONVERT_VOLTAGE(u)    ((u * 10) / 134) //ok
-#define CONVERT_IGBT_TEMP_TO_POWER(t)  ((t > 3600) ? (((t - 3600) * 10) + 1000) : 0)
-#define CONVERT_PLATE_TEMP_TO_POWER(t)  (t) // ?????
 
 typedef enum
 {
@@ -84,6 +84,8 @@ public:
     void int_ppg_max();
     bool tmr_overflow(volatile uint32_t *);
     void tmr_capture(uint32_t);
+    uint16_t convert_igbt_temp_to_power(uint16_t &);
+    uint16_t convert_plate_temp_to_power(uint16_t &);
     volatile uint16_t duty;
     volatile uint16_t period;
     uint16_t adc_current;
@@ -120,8 +122,6 @@ private:
     uint32_t rms_sum_period;
     uint16_t zero_cross_timer;
     pi_controller pi_pwm{16, 256, SET_PWM_MIN, SET_PWM_MAX};
-    //pi_controller pi_igbt_temp{2, 256, 0, SET_MAX_POWER};
-    //pi_controller pi_plate_temp{2, 256, 0, SET_MAX_POWER};
 };
 
 #endif //__QUASI_DRIVER_H

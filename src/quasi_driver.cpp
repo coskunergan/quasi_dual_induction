@@ -23,6 +23,44 @@ quasi_driver::quasi_driver()
 
 /*************************************/
 
+uint16_t quasi_driver::convert_igbt_temp_to_power(uint16_t &t)
+{
+    uint32_t temp;
+    if(t > 3600)
+    {
+        temp = t - 3600;
+        temp *= temp;
+        temp /= 60;
+        temp += 1000;
+    }
+    else
+    {
+        temp = 0;
+    }
+    return temp;
+}
+
+/*************************************/
+
+uint16_t quasi_driver::convert_plate_temp_to_power(uint16_t &t)
+{
+    uint32_t temp;
+    if(t < 250)
+    {
+        temp = 250 - t;
+        temp *= temp;
+        temp /= 4;
+        temp += 1000;
+    }
+    else
+    {
+        temp = 0;
+    }
+    return temp;
+}
+
+/*************************************/
+
 void quasi_driver::tick_ms()
 {
     //------------------------------------
@@ -66,70 +104,35 @@ void quasi_driver::tick_ms()
             {
                 available_power = 0;
             }
-            uint16_t temp = CONVERT_IGBT_TEMP_TO_POWER(rms_igbt_temp);
-            if(temp < available_power)
+            uint16_t temp = convert_igbt_temp_to_power(rms_igbt_temp);
+            if(temp == 0)
+            {
+                ch_disable_count += IGBT_TEMP_DISABLE_PERIOD;
+            }
+            else if(temp < available_power)
             {
                 available_power = temp;
             }
-            // temp = CONVERT_PLATE_TEMP_TO_POWER(rms_plate_temp);
-            // if(temp < available_power)
-            // {
-            //     available_power = temp;
-            // }            
+            temp = convert_plate_temp_to_power(rms_plate_temp);
+            if(temp == 0)
+            {
+                ch_disable_count += PLATE_TEMP_DISABLE_PERIOD;
+            }
+            else if(temp < available_power)
+            {
+                available_power = temp;
+            }
             set_duty = (uint16_t)pi_pwm.update(available_power, output_power);
             if((available_power == 0) || ((set_duty > output_power) && ((set_duty - output_power) > DUTY_AND_POWER_RANGE_LIMIT)))
             {
                 ch_disable_count += STOP_DISABLE_PERIOD;
             }
         }
-        flags.bits.zero_cross = false;
-    }
-    //------------------------------------
-    if(ch_disable_count)
-    {
-        ch_disable_count--;
-        if(flags.bits.burn_state == true)
+        else
         {
-            stop();
-        }
-    }
-    else
-    {
-        // if(rms_igbt_temp < TERMAL_SHUT_DOWN_LIMIT) // termal shut down
-        // {
-        //     ch_disable_count += TERMAL_SHUT_DOWN_PERIOD;
-        // }
-        //else
-        {
-            if(flags.bits.pan_state == true)
+            if(available_power)
             {
-                if(flags.bits.burn_state == false)
-                {
-                    flags.bits.burn_state = true;
-                    duty = PWM_START_DUTY;
-                    period = captured_period;
-                    stable_count = PULSE_STABLE_COUNT;
-                }
-                else
-                {
-                    if(flags.bits.stable_state == true)
-                    {
-                        //-------------- Duty Control Area ------------
-                        if(duty > set_duty)
-                        {
-                            --duty;
-                        }
-                        else if(duty < set_duty)
-                        {
-                            ++duty;
-                        }
-                    }
-                }
-            }
-            else
-            {
-                //-------------- Pan Dedect Area ------------
-                if(available_power)
+                if(flags.bits.pan_state == false)
                 {
                     if(dedect_period == 0)
                     {
@@ -140,7 +143,7 @@ void quasi_driver::tick_ms()
                     {
                         --dedect_period;
                     }
-                    if(dedect_period == (PULSE_DEDECT_PERIOD - 50))
+                    if(dedect_period == (PULSE_DEDECT_PERIOD - 1))
                     {
                         if(pulse_count > 1 && pulse_count < 4)
                         {
@@ -159,7 +162,44 @@ void quasi_driver::tick_ms()
                         }
                     }
                 }
-                //------------------------------
+            }
+        }
+        flags.bits.zero_cross = false;
+    }
+    //------------------------------------
+    if(ch_disable_count)
+    {
+        ch_disable_count--;
+        if(flags.bits.burn_state == true)
+        {
+            stop();
+        }
+    }
+    else
+    {
+        if(flags.bits.pan_state == true)
+        {
+            if(flags.bits.burn_state == false)
+            {
+                flags.bits.burn_state = true;
+                duty = PWM_START_DUTY;
+                period = captured_period;
+                stable_count = PULSE_STABLE_COUNT;
+            }
+            else
+            {
+                if(flags.bits.stable_state == true)
+                {
+                    //-------------- Duty Control Area ------------
+                    if(duty > set_duty)
+                    {
+                        --duty;
+                    }
+                    else if(duty < set_duty)
+                    {
+                        ++duty;
+                    }
+                }
             }
         }
     }
