@@ -202,6 +202,8 @@ eMBErrorCode eMBRTUSend(uint8_t ucSlaveAddress, const uint8_t *pucFrame, uint16_
         /* Activate the transmitter. */
         eSndState = STATE_TX_XMIT;
         vMBPortSerialEnable(MB_FALSE, MB_TRUE);
+
+        eStatus = MB_EXECUTED;
     }
     else
     {

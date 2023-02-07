@@ -252,9 +252,9 @@ void Modbus_Init(void)
     }
 }
 /*********************************************************/
-void Modbus_Procces(void)
+bool Modbus_Procces(void)
 {
-    eMBPoll();
+    return (eMBPoll() == MB_EXECUTED) ? true : false;
 }
 /*********************************************************/
 void Ms_Tick_Modbus(void)

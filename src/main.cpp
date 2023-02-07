@@ -183,7 +183,7 @@ static void exti_config(void)
     surge_exint_init_struct.line_polarity = EXINT_TRIGGER_FALLING_EDGE;
     exint_init(&surge_exint_init_struct);
     exint_flag_clear(EXINT_LINE_1); // INT_PPG2 pin
-    nvic_irq_enable(EXINT1_0_IRQn, 1, 0);    
+    nvic_irq_enable(EXINT1_0_IRQn, 1, 0);
 
     scfg_exint_line_config(SCFG_PORT_SOURCE_GPIOB, SCFG_PINS_SOURCE3);
 
@@ -194,7 +194,7 @@ static void exti_config(void)
     surge_exint_init_struct.line_polarity = EXINT_TRIGGER_FALLING_EDGE;
     exint_init(&surge_exint_init_struct);
     exint_flag_clear(EXINT_LINE_3); // INT_PPG1 pin
-    nvic_irq_enable(EXINT3_2_IRQn, 2, 2);      
+    nvic_irq_enable(EXINT3_2_IRQn, 2, 2);
 
     scfg_exint_line_config(SCFG_PORT_SOURCE_GPIOB, SCFG_PINS_SOURCE6);
 
@@ -205,7 +205,7 @@ static void exti_config(void)
     surge_exint_init_struct.line_polarity = EXINT_TRIGGER_FALLING_EDGE;
     exint_init(&surge_exint_init_struct);
     exint_flag_clear(EXINT_LINE_6); // INT_PPG pin
-    nvic_irq_enable(EXINT15_4_IRQn, 2, 2);        
+    nvic_irq_enable(EXINT15_4_IRQn, 2, 2);
 }
 
 /*************************************/
@@ -400,7 +400,7 @@ int main(void)
 
     eMB_AddReadOnlyReg(&ChA.voltage, 2, 1);
     eMB_AddReadOnlyReg(&ChA.frequency, 3, 1);
-    
+
     eMB_AddReadOnlyReg(&ChA.rms_current, 5, 1);
     eMB_AddReadOnlyReg(&ChB.rms_current, 6, 1);
 
@@ -526,12 +526,22 @@ void led_task_function(void *pvParameters)
 /* modbus task function */
 void modbus_task_function(void *pvParameters)
 {
+    static uint32_t set_clear_timer = 0;
     printf("MODBUS Task Start.\r\n");
     while(1)
     {
         vTaskDelay(1);
         Ms_Tick_Modbus();
-        Modbus_Procces();
+        if(Modbus_Procces())
+        {
+            set_clear_timer = 0;
+        }
+        if(++set_clear_timer > 2000)
+        {
+            set_clear_timer = 0;
+            ChA.set_power = 0;
+            ChB.set_power = 0;
+        }
     }
 }
 

@@ -14,6 +14,7 @@ extern "C" {
 #endif
 
 #include "at32f421.h"
+#include "stdbool.h"
 
 #define REG_INPUT_START                 ( 0 )
 #define REG_INPUT_NREGS                 ( 51 )
@@ -66,6 +67,7 @@ typedef enum
     MB_ENORES,                  /*!< insufficient resources. */
     MB_EIO,                     /*!< I/O error. */
     MB_EILLSTATE,               /*!< protocol stack in illegal state. */
+    MB_EXECUTED,
     MB_ETIMEDOUT                /*!< timeout error occurred. */
 } eMBErrorCode;
 
@@ -75,7 +77,7 @@ void Modbus_Hw_Tx_State(uint8_t state);
 void Modbus_Hw_Disable(void);
 void Modbus_Hw_SendByte(uint8_t byte);
 uint8_t Modbus_Hw_GetByte(void);
-void Modbus_Procces(void);
+bool Modbus_Procces(void);
 void Modbus_Init(void);
 void Ms_Tick_Modbus(void);
 eMBErrorCode eMB_AddReadOnlyReg(void *pucRegBuffer, uint16_t usAddress, uint16_t usNRegs);

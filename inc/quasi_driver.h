@@ -84,8 +84,6 @@ public:
     void int_ppg_max();
     bool tmr_overflow(volatile uint32_t *);
     void tmr_capture(uint32_t);
-    uint16_t convert_igbt_temp_to_power(uint16_t &);
-    uint16_t convert_plate_temp_to_power(uint16_t &);
     volatile uint16_t duty;
     volatile uint16_t period;
     uint16_t adc_current;
@@ -109,6 +107,8 @@ public:
     uint16_t pulse_count;
 private:
     void stop();
+    uint16_t convert_igbt_temp_to_power(uint16_t &);
+    uint16_t convert_plate_temp_to_power(uint16_t &);
     uint16_t reduce_power;
     uint16_t ch_disable_count;
     Dedect_t dedect_state;
