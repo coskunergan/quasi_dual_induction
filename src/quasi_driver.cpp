@@ -27,11 +27,11 @@ quasi_driver::quasi_driver()
 uint16_t quasi_driver::convert_igbt_temp_to_power(uint16_t &t)
 {
     uint32_t temp;
-    if(t > 3600)
+    if(t > 2360) //~100°C
     {
-        temp = t - 3600;
+        temp = t - 2360;
         temp *= temp;
-        temp /= 60;
+        temp /= 1500;
         temp += 1000;
     }
     else
@@ -134,15 +134,15 @@ void quasi_driver::tick_ms()
             {
                 available_power = temp;
             }
-            temp = convert_plate_temp_to_power(rms_plate_temp);
-            if(temp == 0)
-            {
-                ch_disable_count += PLATE_TEMP_DISABLE_PERIOD;
-            }
-            else if(temp < available_power)
-            {
-                available_power = temp;
-            }
+            // temp = convert_plate_temp_to_power(rms_plate_temp);
+            // if(temp == 0)
+            // {
+            //     ch_disable_count += PLATE_TEMP_DISABLE_PERIOD;
+            // }
+            // else if(temp < available_power)
+            // {
+            //     available_power = temp;
+            // }
             set_duty = (uint16_t)pi_pwm.update(available_power, output_power);
             if((available_power == 0) || ((set_duty > output_power) && ((set_duty - output_power) > DUTY_AND_POWER_RANGE_LIMIT)))
             {
