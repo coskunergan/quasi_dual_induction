@@ -76,6 +76,14 @@ static void gpio_config(void)
     gpio_initstructure.gpio_mode = GPIO_MODE_ANALOG;
     gpio_initstructure.gpio_pins = GPIO_PINS_0 | GPIO_PINS_1 | GPIO_PINS_2 | GPIO_PINS_3 | GPIO_PINS_4 | GPIO_PINS_5 | GPIO_PINS_6;
     gpio_init(GPIOA, &gpio_initstructure);
+
+    /* USART ADR configure the gpio */
+    gpio_initstructure.gpio_drive_strength = GPIO_DRIVE_STRENGTH_STRONGER;
+    gpio_initstructure.gpio_out_type  = GPIO_OUTPUT_PUSH_PULL;
+    gpio_initstructure.gpio_mode = GPIO_MODE_INPUT;
+    gpio_initstructure.gpio_pins = GPIO_PINS_13;
+    gpio_initstructure.gpio_pull = GPIO_PULL_NONE;
+    gpio_init(GPIOA, &gpio_initstructure);
 }
 
 /*************************************/

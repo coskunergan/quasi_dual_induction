@@ -24,6 +24,7 @@
 
 #define TERMAL_SHUT_DOWN_LIMIT 3600
 #define TERMAL_SHUT_DOWN_PERIOD 5000 // 5sn
+#define POWER_SEPERATE_PERIOD 250 //(Hz)5sn
 
 #define SET_PWM_MAX 3000 //~1500W
 #define SET_PWM_MIN (PWM_START_DUTY + DUTY_RAMP_VALUE)
@@ -121,6 +122,8 @@ private:
     uint32_t rms_sum_plate_temp;
     uint32_t rms_sum_period;
     uint16_t zero_cross_timer;
+    uint16_t power_seperate_timer;
+    uint16_t power_seperate_compare;
     pi_controller pi_pwm{16, 256, SET_PWM_MIN, SET_PWM_MAX};
 };
 

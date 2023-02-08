@@ -229,7 +229,33 @@ eMBErrorCode eMB_AddReadWriteReg(void *pucRegBuffer, uint16_t usAddress, uint16_
 /*********************************************************/
 void Modbus_Init(void)
 {
-    if(MB_ENOERR != eMBInit(MB_RTU, 1, 1, BAUD_CORRECTION(9600), MB_PAR_EVEN))
+    uint8_t adr = 255;
+    if(gpio_input_data_bit_read(GPIOA, GPIO_PINS_13))
+    {
+        if(gpio_input_data_bit_read(GPIOA, GPIO_PINS_13))
+        {
+            if(gpio_input_data_bit_read(GPIOA, GPIO_PINS_13))
+            {
+                adr = 1;
+            }
+        }
+    }
+    else if(!gpio_input_data_bit_read(GPIOA, GPIO_PINS_13))
+    {
+        if(!gpio_input_data_bit_read(GPIOA, GPIO_PINS_13))
+        {
+            if(!gpio_input_data_bit_read(GPIOA, GPIO_PINS_13))
+            {
+                adr = 2;
+            }
+        }
+    }
+    if(adr == 255)
+    {
+        /* Can not initialize. Add error handling code here. */
+        while(1);
+    }
+    if(MB_ENOERR != eMBInit(MB_RTU, adr, 1, BAUD_CORRECTION(9600), MB_PAR_EVEN))
     {
         /* Can not initialize. Add error handling code here. */
         while(1);

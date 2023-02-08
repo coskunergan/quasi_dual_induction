@@ -18,6 +18,7 @@ quasi_driver::quasi_driver()
     pulse_dedect_with = 500;
     ch_disable_count = POWER_ON_DISABLE_PERIOD;
     zero_cross_timer = 0;
+    power_seperate_timer = 0;
     stop();
 }
 
@@ -79,7 +80,27 @@ void quasi_driver::tick_ms()
         rms_plate_temp = (rms_plate_temp + ((rms_sum_plate_temp / PLATE_TEMP_RMS_SAMPLE_NUM) / rms_plate_temp)) / 2;
         output_power = CONVERT_POWER(rms_voltage, rms_current);
         voltage = CONVERT_VOLTAGE(rms_voltage);
-        available_power = set_power;
+        if(set_power < 100)
+        {
+            available_power = set_power = 0;
+        }
+        else if(set_power < 1000)
+        {
+            if(++power_seperate_timer > POWER_SEPERATE_PERIOD)
+            {
+                power_seperate_timer = 0;
+                power_seperate_compare = (POWER_SEPERATE_PERIOD * 10) / (10000 / set_power);
+                available_power = 1000;
+            }
+            if(power_seperate_timer == power_seperate_compare)
+            {
+                available_power = 0;
+            }
+        }
+        else
+        {
+            available_power = set_power;
+        }
         if(flags.bits.burn_state == true)
         {
             if(flags.bits.ppg_max_flag == true)
