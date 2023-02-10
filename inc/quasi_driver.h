@@ -44,7 +44,7 @@
 #define VOLTAGE_RMS_SAMPLE_NUM      256
 #define IGBT_TEMP_RMS_SAMPLE_NUM    256
 #define PLATE_TEMP_RMS_SAMPLE_NUM   256
-#define PERIOD_RMS_SAMPLE_NUM       256
+#define PERIOD_RMS_SAMPLE_NUM       512
 #define CONVERT_POWER(u,i)    ((u * i) / 2880) //ok
 #define CONVERT_VOLTAGE(u)    ((u * 10) / 134) //ok
 
@@ -118,7 +118,7 @@ private:
     uint32_t rms_sum_voltage;
     uint32_t rms_sum_igbt_temp;
     uint32_t rms_sum_plate_temp;
-    uint32_t rms_sum_period;
+    uint64_t rms_sum_period;
     uint16_t zero_cross_timer;
     uint16_t power_seperate_timer;
     uint16_t power_seperate_compare;

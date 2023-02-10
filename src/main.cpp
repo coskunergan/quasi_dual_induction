@@ -75,6 +75,7 @@ static void gpio_config(void)
     gpio_default_para_init(&gpio_initstructure);
     gpio_initstructure.gpio_mode = GPIO_MODE_ANALOG;
     gpio_initstructure.gpio_pins = GPIO_PINS_0 | GPIO_PINS_1 | GPIO_PINS_2 | GPIO_PINS_3 | GPIO_PINS_4 | GPIO_PINS_5 | GPIO_PINS_6;
+    gpio_initstructure.gpio_pull = GPIO_PULL_DOWN;
     gpio_init(GPIOA, &gpio_initstructure);
 
     /* USART ADR configure the gpio */
@@ -432,11 +433,11 @@ int main(void)
     eMB_AddReadOnlyReg(&ChA.rms_igbt_temp, 40, 1);
     eMB_AddReadOnlyReg(&ChB.rms_igbt_temp, 41, 1);
 
-    eMB_AddReadOnlyReg(&ChB.adc_current, 45, 1);// TEST
+    eMB_AddReadOnlyReg(&ChA.adc_current, 45, 1);// TEST
 
     //eMB_AddReadWriteReg(&ChA.pulse_dedect_with, 45, 1);
 
-    eMB_AddReadOnlyReg(&mcu_temp, 46, 1);
+    eMB_AddReadOnlyReg(&ChB.adc_current, 46, 1);
     eMB_AddReadOnlyReg(&ChA.available_power, 47, 1);
     eMB_AddReadOnlyReg(&ChB.available_power, 48, 1);
 

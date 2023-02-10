@@ -181,17 +181,17 @@ void DMA1_Channel1_IRQHandler(void)
 {
     if(dma_flag_get(DMA1_FDT1_FLAG) != RESET)
     {
-        dma_flag_clear(DMA1_FDT1_FLAG);
         ChA.adc_current = adc1_ordinary_valuetab[2];
         ChA.adc_voltage = adc1_ordinary_valuetab[6];
         ChA.adc_igbt_temp = adc1_ordinary_valuetab[0];
         ChA.adc_plate_temp = adc1_ordinary_valuetab[3];
-        ChA.adc_done();
         ChB.adc_current = adc1_ordinary_valuetab[5];
         ChB.adc_voltage = adc1_ordinary_valuetab[6];
         ChB.adc_igbt_temp = adc1_ordinary_valuetab[1];
         ChB.adc_plate_temp = adc1_ordinary_valuetab[4];
+        ChA.adc_done();
         ChB.adc_done();
+        dma_flag_clear(DMA1_FDT1_FLAG);
     }
 }
 
