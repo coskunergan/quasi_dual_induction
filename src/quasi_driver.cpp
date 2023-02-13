@@ -57,7 +57,8 @@ uint16_t quasi_driver::convert_plate_temp_to_power(uint16_t &t)
     {
         temp = 0;
     }
-    return temp;
+    //return temp;
+    return 3600; // test
 }
 
 /*************************************/
@@ -80,13 +81,14 @@ void quasi_driver::tick_ms()
         rms_plate_temp = (rms_plate_temp + ((rms_sum_plate_temp / PLATE_TEMP_RMS_SAMPLE_NUM) / rms_plate_temp)) / 2;
         output_power = CONVERT_POWER(rms_voltage, rms_current);
         voltage = CONVERT_VOLTAGE(rms_voltage);
+        ++power_seperate_timer;
         if(set_power < 100)
         {
             available_power = set_power = 0;
         }
         else if(set_power < 1000)
         {
-            if(++power_seperate_timer > POWER_SEPERATE_PERIOD)
+            if(power_seperate_timer > POWER_SEPERATE_PERIOD)
             {
                 power_seperate_timer = 0;
                 power_seperate_compare = (POWER_SEPERATE_PERIOD * 10) / (10000 / set_power);
@@ -103,6 +105,13 @@ void quasi_driver::tick_ms()
         }
         if(flags.bits.burn_state == true)
         {
+            if((voltage < MIN_OPERATING_VOLTAGE) ||
+                    (voltage > MAX_OPERATING_VOLTAGE) ||
+                    (frequency < MIN_OPERATING_FREQUENCY) ||
+                    (frequency > MAX_OPERATING_FREQUENCY))
+            {
+                ch_disable_count += OUT_OF_LIMIT_INPUT_VALUE_PERIOD;
+            }
             if(flags.bits.ppg_max_flag == true)
             {
                 flags.bits.ppg_max_flag = false;
@@ -134,17 +143,20 @@ void quasi_driver::tick_ms()
             {
                 available_power = temp;
             }
-            // temp = convert_plate_temp_to_power(rms_plate_temp);
-            // if(temp == 0)
-            // {
-            //     ch_disable_count += PLATE_TEMP_DISABLE_PERIOD;
-            // }
-            // else if(temp < available_power)
-            // {
-            //     available_power = temp;
-            // }
+            temp = convert_plate_temp_to_power(rms_plate_temp);
+            if(temp == 0)
+            {
+                ch_disable_count += PLATE_TEMP_DISABLE_PERIOD;
+            }
+            else if(temp < available_power)
+            {
+                available_power = temp;
+            }
             set_duty = (uint16_t)pi_pwm.update(available_power, output_power);
-            if((available_power == 0) || ((set_duty > output_power) && ((set_duty - output_power) > DUTY_AND_POWER_RANGE_LIMIT)))
+            if((available_power == 0) ||
+                    ((set_duty > output_power) && ((set_duty - output_power) > DUTY_AND_POWER_RANGE_LIMIT)) ||
+                    (power_seperate_timer > 190 && output_power < 300) // güç 3sn sonra hala 300W dan düşük ise
+              )
             {
                 ch_disable_count += STOP_DISABLE_PERIOD;
             }
@@ -158,7 +170,13 @@ void quasi_driver::tick_ms()
                     if(dedect_period == 0)
                     {
                         dedect_period = PULSE_DEDECT_PERIOD;
-                        dedect_state = START;
+                        if((voltage > MIN_OPERATING_VOLTAGE) &&
+                                (voltage < MAX_OPERATING_VOLTAGE) &&
+                                (frequency > MIN_OPERATING_FREQUENCY) &&
+                                (frequency < MAX_OPERATING_FREQUENCY))
+                        {
+                            dedect_state = START;
+                        }
                     }
                     else
                     {
@@ -206,6 +224,7 @@ void quasi_driver::tick_ms()
                 duty = PWM_START_DUTY;
                 period = captured_period;
                 stable_count = PULSE_STABLE_COUNT;
+                power_seperate_timer = 0;
             }
             else
             {
