@@ -170,10 +170,10 @@ void quasi_driver::tick_ms()
                     if(dedect_period == 0)
                     {
                         dedect_period = PULSE_DEDECT_PERIOD;
-                        if((voltage > MIN_OPERATING_VOLTAGE + GAP_OPERATING_VOLTAGE) &&
-                                (voltage < MAX_OPERATING_VOLTAGE - GAP_OPERATING_VOLTAGE) &&
-                                (frequency > MIN_OPERATING_FREQUENCY + 1) &&
-                                (frequency < MAX_OPERATING_FREQUENCY - 1))
+                        if((voltage > (MIN_OPERATING_VOLTAGE + GAP_OPERATING_VOLTAGE)) &&
+                                (voltage < (MAX_OPERATING_VOLTAGE - GAP_OPERATING_VOLTAGE)) &&
+                                (frequency > (MIN_OPERATING_FREQUENCY + 1)) &&
+                                (frequency < (MAX_OPERATING_FREQUENCY - 1)))
                         {
                             dedect_state = START;
                         }

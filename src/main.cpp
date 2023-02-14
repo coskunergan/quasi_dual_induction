@@ -428,6 +428,7 @@ int main(void)
     eMB_AddReadOnlyReg(&sw_version, 1, 1);
 
     eMB_AddReadOnlyReg(&ChA.voltage, 2, 1);
+    //eMB_AddReadWriteReg(&ChA.voltage, 2, 1);
     eMB_AddReadOnlyReg(&ChA.frequency, 3, 1);
 
     eMB_AddReadOnlyReg(&ChA.rms_current, 5, 1);
