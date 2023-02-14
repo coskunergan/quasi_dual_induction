@@ -27,7 +27,7 @@
 #define MIN_OPERATING_VOLTAGE 185  // AC
 #define MAX_OPERATING_VOLTAGE 245  // AC
 
-#define MIN_OPERATING_FREQUENCY 40  // Hz
+#define MIN_OPERATING_FREQUENCY 46  // Hz // test için girildi
 #define MAX_OPERATING_FREQUENCY 60  // Hz
 
 #define SET_PWM_MAX 3000 //~1500W
