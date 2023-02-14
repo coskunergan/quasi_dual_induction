@@ -369,6 +369,24 @@ static void tmr_config(void)
 }
 
 /*************************************/
+
+static void wdt_config(void)
+{
+  wdt_register_write_enable(TRUE);
+  wdt_divider_set(WDT_CLK_DIV_4);
+  /* set reload value
+   timeout = reload_value * (divider / lick_freq )    (s)
+   lick_freq    = 40000 Hz
+   divider      = 4
+   reload_value = 3000
+   timeout = 3000 * (4 / 40000 ) = 0.3s = 300ms
+  */
+  wdt_reload_value_set(3000 - 1);
+  wdt_counter_reload();
+  wdt_enable();
+}
+
+/*************************************/
 /*************************************/
 /*************************************/
 /*************************************/
@@ -377,9 +395,12 @@ static void tmr_config(void)
 
 int main(void)
 {
-    for(volatile uint32_t t = 0; t < 1000000; t++) //~3sec
+    wdt_config();
+
+    for(volatile uint32_t t = 0; t < 500000; t++) //~3sec
     {
         __NOP();
+        wdt_counter_reload();
     }
 
     nvic_priority_group_config(NVIC_PRIORITY_GROUP_4);
@@ -401,7 +422,6 @@ int main(void)
     tmr_config();
 
     //----------------------------
-
     Modbus_Init();
 
     eMB_AddReadOnlyReg(&rom_check_crc, 0, 1);
@@ -461,27 +481,13 @@ int main(void)
     {
         printf("System task was created successfully.\r\n");
     }
-    /* create led task */
-    if(xTaskCreate((TaskFunction_t)led_task_function,
-                   (const char *)"LED_task",
-                   (uint16_t)512,
-                   (void *)NULL,
-                   (UBaseType_t)2,
-                   (TaskHandle_t *)&led_handler) != pdPASS)
-    {
-        printf("LED task could not be created as there was insufficient heap memory remaining.\r\n");
-    }
-    else
-    {
-        printf("LED task was created successfully.\r\n");
-    }
 
     /* create modbus task */
     if(xTaskCreate((TaskFunction_t)modbus_task_function,
                    (const char *)"Modbus_task",
                    (uint16_t)512,
                    (void *)NULL,
-                   (UBaseType_t)0,// yüksek olan öncelikli !!!
+                   (UBaseType_t)1,// yüksek olan öncelikli !!!
                    (TaskHandle_t *)&modbus_handler) != pdPASS)
     {
         printf("Modbus task could not be created as there was insufficient heap memory remaining.\r\n");
@@ -490,6 +496,21 @@ int main(void)
     {
         printf("Modbus task was created successfully.\r\n");
     }
+    
+    /* create led task */
+    if(xTaskCreate((TaskFunction_t)led_task_function,
+                   (const char *)"Led_task",
+                   (uint16_t)512,
+                   (void *)NULL,
+                   (UBaseType_t)0,
+                   (TaskHandle_t *)&led_handler) != pdPASS)
+    {
+        printf("LED task could not be created as there was insufficient heap memory remaining.\r\n");
+    }
+    else
+    {
+        printf("LED task was created successfully.\r\n");
+    }    
 
     /* exit critical */
     taskEXIT_CRITICAL();
@@ -525,7 +546,8 @@ void led_task_function(void *pvParameters)
     while(1)
     {
         //at32_led_toggle(LED3);
-        vTaskDelay(500);
+        wdt_counter_reload();
+        vTaskDelay(250);
         mcu_temp = (ADC_TEMP_BASE - (double)adc1_ordinary_valuetab[7] * ADC_VREF / 4096) / ADC_TEMP_SLOPE + 25;
     }
 }
