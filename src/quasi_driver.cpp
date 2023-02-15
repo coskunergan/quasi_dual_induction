@@ -26,17 +26,13 @@ quasi_driver::quasi_driver()
 
 uint16_t quasi_driver::convert_igbt_temp_to_power(uint16_t &t)
 {
-    uint32_t temp;
+    uint32_t temp = 0;
     if(t > 2360) //~100°C
     {
         temp = t - 2360;
         temp *= temp;
         temp /= 1500;
         temp += 1000;
-    }
-    else
-    {
-        temp = 0;
     }
     return temp;
 }
@@ -45,20 +41,15 @@ uint16_t quasi_driver::convert_igbt_temp_to_power(uint16_t &t)
 
 uint16_t quasi_driver::convert_plate_temp_to_power(uint16_t &t)
 {
-    uint32_t temp;
-    if(t < 300)
+    uint32_t temp = 0;    
+    if(t < 3300)
     {
-        temp = 300 - t;
+        temp = 3300 - t;
         temp *= temp;
-        temp /= 4;
+        temp /= 4000;
         temp += 1000;
     }
-    else
-    {
-        temp = 0;
-    }
-    //return temp;
-    return 3600; // test
+    return temp;
 }
 
 /*************************************/
