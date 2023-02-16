@@ -41,13 +41,17 @@ uint16_t quasi_driver::convert_igbt_temp_to_power(uint16_t &t)
 
 uint16_t quasi_driver::convert_plate_temp_to_power(uint16_t &t)
 {
-    uint32_t temp = 0;    
-    if(t < 3300)
+    uint32_t temp = 0;
+    if(t < 3900)
     {
-        temp = 3300 - t;
+        temp = 3900 - t;
         temp *= temp;
-        temp /= 4000;
+        temp /= 16;
         temp += 1000;
+        if(temp > 3700)
+        {
+            temp = 3700;
+        }
     }
     return temp;
 }

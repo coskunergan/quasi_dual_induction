@@ -75,10 +75,32 @@ typedef union
         uint32_t zero_cross     : 1;
         uint32_t ppg_limit_flag : 1;
         uint32_t ppg_max_flag   : 1;
-        uint32_t restart        : 1;
-        uint32_t fail           : 1;
     } bits;
 } System_Flags_t;
+
+typedef union
+{
+    uint16_t value;
+    struct
+    {
+        uint16_t fan_speed_b0       : 1;
+        uint16_t fan_speed_b1       : 1;
+        uint16_t fan_speed_b2       : 1;
+        uint16_t fan_speed_b3       : 1;
+        uint16_t plate_hot_warn     : 1;
+        uint16_t plate_high_temp    : 1;
+        uint16_t surge_error        : 1;
+        uint16_t igbt_high_temp     : 1;
+        uint16_t pan_fb_b0          : 1;
+        uint16_t pan_fb_b1          : 1;
+        uint16_t pan_fb_b2          : 1;
+        uint16_t pan_fb_b3          : 1;
+        uint16_t plate_ntc_error    : 1;
+        uint16_t igbt_ntc_error     : 1;
+        uint16_t low_volt_frk_error : 1;
+        uint16_t high_volt_frk_error: 1;
+    } bits;
+} Info_Flags_t;
 
 class quasi_driver
 {
@@ -113,6 +135,7 @@ public:
     uint8_t fan_speed;
     uint16_t captured_period;
     uint16_t pulse_count;
+    Info_Flags_t info;
 private:
     void stop();
     uint16_t convert_igbt_temp_to_power(uint16_t &);

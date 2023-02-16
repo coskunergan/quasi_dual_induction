@@ -459,8 +459,8 @@ int main(void)
     //eMB_AddReadWriteReg(&ChA.pulse_dedect_with, 45, 1);
 
     eMB_AddReadOnlyReg(&ChB.adc_current, 46, 1);
-    eMB_AddReadOnlyReg(&ChA.pulse_count, 47, 1);
-    eMB_AddReadOnlyReg(&ChB.pulse_count, 48, 1);
+    eMB_AddReadOnlyReg(&ChA.available_power, 47, 1);
+    eMB_AddReadOnlyReg(&ChB.available_power, 48, 1);
 
     /* init usart1 */
     uart_print_init(9600); // comment func. for debug!!!
