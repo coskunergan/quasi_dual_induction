@@ -448,6 +448,9 @@ int main(void)
     eMB_AddReadOnlyReg(&ChA.output_power, 25, 1);
     eMB_AddReadOnlyReg(&ChB.output_power, 26, 1);
 
+    eMB_AddReadOnlyReg(&ChA.info, 30, 1);
+    eMB_AddReadOnlyReg(&ChB.info, 31, 1);
+
     eMB_AddReadOnlyReg(&ChA.rms_plate_temp, 35, 1);
     eMB_AddReadOnlyReg(&ChB.rms_plate_temp, 36, 1);
 
