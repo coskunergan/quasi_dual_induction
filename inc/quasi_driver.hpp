@@ -43,7 +43,7 @@
 #define POWER_ON_DISABLE_PERIOD 1000 // 1sn
 #define STOP_DISABLE_PERIOD  1000 // 1sn
 #define IGBT_TEMP_DISABLE_PERIOD 10000 // 10sn
-#define PLATE_TEMP_DISABLE_PERIOD 15000 // 15sn
+#define PLATE_TEMP_DISABLE_PERIOD 20000 // 20sn
 #define OUT_OF_LIMIT_INPUT_VALUE_PERIOD 10000 // 10sn
 
 #define DUTY_AND_POWER_RANGE_LIMIT  1000
@@ -55,7 +55,7 @@
 #define IGBT_TEMP_RMS_SAMPLE_NUM    256
 #define PLATE_TEMP_RMS_SAMPLE_NUM   256
 #define PERIOD_RMS_SAMPLE_NUM       512
-#define CONVERT_POWER(u,i)    ((u * i) / 2880) //ok
+#define CONVERT_POWER(u,i)    ((u * i) / 2890) //ok
 #define CONVERT_VOLTAGE(u)    ((u * 10) / 134) //ok
 
 typedef enum

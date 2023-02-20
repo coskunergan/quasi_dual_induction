@@ -62,9 +62,9 @@ uint16_t quasi_driver::convert_igbt_temp_to_power(uint16_t &t)
 uint16_t quasi_driver::convert_plate_temp_to_power(uint16_t &t)
 {
     uint32_t temp = 0;
-    if(t < 3800)
+    if(t < 3750)
     {
-        temp = 3800 - t;
+        temp = 3750 - t;
         temp *= temp;
         temp /= 16;
         temp += 1000;
@@ -74,7 +74,7 @@ uint16_t quasi_driver::convert_plate_temp_to_power(uint16_t &t)
         }
         info.bits.plate_hot_warn = (t > 295) ? true : false; //~45°C
     }
-    info.bits.plate_high_temp = (t > 3900) ? true : false;
+    info.bits.plate_high_temp = (t > 3850) ? true : false;
     info.bits.plate_ntc_error = (t > 3950 || t < 50) ? true : false;
     return temp;
 }
@@ -185,27 +185,35 @@ void quasi_driver::tick_ms()
             {
                 dedect_period = PULSE_DEDECT_FAST_PERIOD;
                 flags.bits.pan_state = false;
-                info.value &= 0xF0FF;
                 if(pulse_count > 1 && pulse_count < 8)
                 {
                     if(captured_period > PWM_PERIOD_MAX)
                     {
+                        pulse_count = 0;
                         captured_period = PWM_PERIOD_MAX;
                     }
                     else if(captured_period < PWM_PERIOD_MIN)
                     {
+                        pulse_count = 0;
                         captured_period = PWM_PERIOD_MIN;
                     }
                     else
                     {
                         dedect_period = PULSE_DEDECT_LONG_PERIOD;
                         flags.bits.pan_state = true;
-                        pulse_count = 8 - pulse_count;
-                        info.bits.pan_fb_b0 = pulse_count & 1;
-                        info.bits.pan_fb_b1 = (pulse_count >> 1) & 1;
-                        info.bits.pan_fb_b2 = (pulse_count >> 2) & 1;
-                        info.bits.pan_fb_b3 = (pulse_count >> 3) & 1;
                     }
+                }
+                if(pulse_count < 2 || pulse_count > 17)
+                {
+                    info.value &= 0xF0FF;
+                }
+                else
+                {
+                    pulse_count = 17 - pulse_count;
+                    info.bits.pan_fb_b0 = pulse_count & 1;
+                    info.bits.pan_fb_b1 = (pulse_count >> 1) & 1;
+                    info.bits.pan_fb_b2 = (pulse_count >> 2) & 1;
+                    info.bits.pan_fb_b3 = (pulse_count >> 3) & 1;
                 }
             }
             else if(dedect_period == 1)
