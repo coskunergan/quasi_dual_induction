@@ -29,7 +29,7 @@
 #include "stdbool.h"
 #include "FreeRTOS.h"
 #include "task.h"
-#include "quasi_driver.h"
+#include "quasi_driver.hpp"
 
 /** @addtogroup UTILITIES_examples
   * @{
@@ -458,7 +458,7 @@ int main(void)
 
     //eMB_AddReadWriteReg(&ChA.pulse_dedect_with, 45, 1);
 
-    eMB_AddReadOnlyReg(&ChB.adc_current, 46, 1);
+    eMB_AddReadOnlyReg(&ChA.captured_period, 46, 1);
     eMB_AddReadOnlyReg(&ChA.available_power, 47, 1);
     eMB_AddReadOnlyReg(&ChB.available_power, 48, 1);
 

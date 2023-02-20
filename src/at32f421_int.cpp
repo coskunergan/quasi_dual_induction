@@ -28,7 +28,7 @@
 #include "at32f421_int.h"
 #include "at32f421_board.h"
 #include "modbus\include\mb.h"
-#include "quasi_driver.h"
+#include "quasi_driver.hpp"
 
 extern uint8_t rx_byte;
 extern uint8_t usart_tx_buffer[PRINT_UART_TX_BUFFER_SIZE];

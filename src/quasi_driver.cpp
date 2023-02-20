@@ -6,7 +6,7 @@
     Author: Coskun ERGAN
 */
 
-#include "quasi_driver.h"
+#include "quasi_driver.hpp"
 
 /*************************************/
 /*************************************/
@@ -158,45 +158,37 @@ void quasi_driver::tick_ms()
         }
         else
         {
-            if(available_power)
+            if(dedect_period == 0)
             {
-                if(flags.bits.pan_state == false)
+                dedect_period = PULSE_DEDECT_FAST_PERIOD;
+                if(pulse_count > 1 && pulse_count < 8)
                 {
-                    if(dedect_period == 0)
+                    if(captured_period > PWM_PERIOD_MAX)
                     {
-                        dedect_period = PULSE_DEDECT_PERIOD;
-                        if((voltage > (MIN_OPERATING_VOLTAGE + GAP_OPERATING_VOLTAGE)) &&
-                                (voltage < (MAX_OPERATING_VOLTAGE - GAP_OPERATING_VOLTAGE)) &&
-                                (frequency > (MIN_OPERATING_FREQUENCY + 1)) &&
-                                (frequency < (MAX_OPERATING_FREQUENCY - 1)))
-                        {
-                            dedect_state = START;
-                        }
+                        captured_period = PWM_PERIOD_MAX;
+                    }
+                    else if(captured_period < PWM_PERIOD_MIN)
+                    {
+                        captured_period = PWM_PERIOD_MIN;
                     }
                     else
                     {
-                        --dedect_period;
-                    }
-                    if(dedect_period == (PULSE_DEDECT_PERIOD - 1))
-                    {
-                        if(pulse_count > 1 && pulse_count < 8)
-                        {
-                            if(captured_period > PWM_PERIOD_MAX)
-                            {
-                                captured_period = PWM_PERIOD_MAX;
-                            }
-                            else if(captured_period < PWM_PERIOD_MIN)
-                            {
-                                captured_period = PWM_PERIOD_MIN;
-                            }
-                            else
-                            {
-                                flags.bits.pan_state = true;
-                            }
-                        }
+                        dedect_period = PULSE_DEDECT_LONG_PERIOD;
+                        flags.bits.pan_state = true;
                     }
                 }
             }
+            else if(dedect_period == 1)
+            {
+                if((voltage > (MIN_OPERATING_VOLTAGE + GAP_OPERATING_VOLTAGE)) &&
+                        (voltage < (MAX_OPERATING_VOLTAGE - GAP_OPERATING_VOLTAGE)) &&
+                        (frequency > (MIN_OPERATING_FREQUENCY + 1)) &&
+                        (frequency < (MAX_OPERATING_FREQUENCY - 1)))
+                {
+                    dedect_state = START;
+                }
+            }
+            --dedect_period;
         }
         flags.bits.zero_cross = false;
     }
@@ -211,28 +203,31 @@ void quasi_driver::tick_ms()
     }
     else
     {
-        if(flags.bits.pan_state == true)
+        if(available_power)
         {
-            if(flags.bits.burn_state == false)
+            if(flags.bits.pan_state == true)
             {
-                flags.bits.burn_state = true;
-                duty = PWM_START_DUTY;
-                period = captured_period;
-                stable_count = PULSE_STABLE_COUNT;
-                power_seperate_timer = 0;
-            }
-            else
-            {
-                if(flags.bits.stable_state == true)
+                if(flags.bits.burn_state == false)
                 {
-                    //-------------- Duty Control Area ------------
-                    if(duty > set_duty)
+                    flags.bits.burn_state = true;
+                    duty = PWM_START_DUTY;
+                    period = captured_period;
+                    stable_count = PULSE_STABLE_COUNT;
+                    power_seperate_timer = 0;
+                }
+                else
+                {
+                    if(flags.bits.stable_state == true)
                     {
-                        --duty;
-                    }
-                    else if(duty < set_duty)
-                    {
-                        ++duty;
+                        //-------------- Duty Control Area ------------
+                        if(duty > set_duty)
+                        {
+                            --duty;
+                        }
+                        else if(duty < set_duty)
+                        {
+                            ++duty;
+                        }
                     }
                 }
             }
