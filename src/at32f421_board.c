@@ -152,7 +152,7 @@ void uart_print_init(uint32_t baudrate)
 
     /* configure the uart tx pin */
     gpio_init_struct.gpio_drive_strength = GPIO_DRIVE_STRENGTH_STRONGER;
-    gpio_init_struct.gpio_out_type  = GPIO_OUTPUT_PUSH_PULL;
+    gpio_init_struct.gpio_out_type  = GPIO_OUTPUT_OPEN_DRAIN;
     gpio_init_struct.gpio_mode = GPIO_MODE_MUX;
     gpio_init_struct.gpio_pins = PRINT_UART_TX_PIN | PRINT_UART_RX_PIN;
     gpio_init_struct.gpio_pull = GPIO_PULL_NONE;
