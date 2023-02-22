@@ -18,7 +18,15 @@ quasi_driver::quasi_driver()
     pulse_dedect_with = 500;
     ch_disable_count = POWER_ON_DISABLE_PERIOD;
     zero_cross_timer = 0;
+    m_igbt_temp = 0;
+    m_sensor_check_flag = false;
     power_seperate_timer = 0;
+    ntc_check_timer = 0;
+    system_lock = false;
+    rms_sum_igbt_temp = 3900 * IGBT_TEMP_RMS_SAMPLE_NUM;
+    rms_sum_plate_temp = 200 * PLATE_TEMP_RMS_SAMPLE_NUM;
+    rms_igbt_temp = 3900;
+    rms_plate_temp = 200;
     stop();
 }
 
@@ -51,9 +59,13 @@ uint16_t quasi_driver::convert_igbt_temp_to_power(uint16_t &t)
     else
     {
         info.bits.igbt_high_temp = true;
+        ch_disable_count = IGBT_TEMP_DISABLE_PERIOD;
     }
-    info.bits.igbt_ntc_error = (t > 3950 || t < 100) ? true : false;
-
+    if(t > 3950 || t < 100)
+    {
+        info.bits.igbt_ntc_error = true;
+        ch_disable_count = IGBT_TEMP_DISABLE_PERIOD;
+    }
     return temp;
 }
 
@@ -72,10 +84,18 @@ uint16_t quasi_driver::convert_plate_temp_to_power(uint16_t &t)
         {
             temp = 3700;
         }
-        info.bits.plate_hot_warn = (t > 295) ? true : false; //~45°C
+        info.bits.plate_hot_warn = (t > 355) ? true : false; //~55°C
+    }
+    else
+    {
+        ch_disable_count = PLATE_TEMP_DISABLE_PERIOD;
     }
     info.bits.plate_high_temp = (t > 3850) ? true : false;
-    info.bits.plate_ntc_error = (t > 3950 || t < 50) ? true : false;
+    if(t > 3950 || t < 50)
+    {
+        info.bits.plate_ntc_error = true;
+        ch_disable_count = PLATE_TEMP_DISABLE_PERIOD;
+    }
     return temp;
 }
 
@@ -101,6 +121,48 @@ void quasi_driver::tick_ms()
         voltage = CONVERT_VOLTAGE(rms_voltage);
         uint16_t temp_igbt = convert_igbt_temp_to_power(rms_igbt_temp);
         uint16_t temp_plate = convert_plate_temp_to_power(rms_plate_temp);
+        //------------------------
+        if(m_sensor_check_flag == false)
+        {
+            m_energy_consuption += available_power;
+            if(++ntc_check_timer > NTC_CHECK_PERIOD)
+            {
+                ntc_check_timer = 0;
+                if(m_igbt_temp == 0)
+                {
+                    if(rms_igbt_temp > 3800) // must be cold!
+                    {
+                        m_igbt_temp = rms_igbt_temp;
+                        m_plate_temp = rms_plate_temp;
+                    }
+                }
+                else
+                {
+                    if(m_energy_consuption > (1000UL * NTC_CHECK_PERIOD)) //1000W/30sn
+                    {
+                        if(rms_igbt_temp > m_igbt_temp - 10)
+                        {
+                            info.bits.igbt_ntc_error = true;
+                            system_lock = true;
+                        }
+                        else
+                        {
+                            if(rms_plate_temp < m_plate_temp + 10)
+                            {
+                                info.bits.plate_ntc_error = true;
+                                system_lock = true;
+                            }
+                            else
+                            {
+                                m_sensor_check_flag = true;
+                            }
+                        }
+                    }
+                }
+                m_energy_consuption = 0;
+            }
+        }
+        //------------------------
         ++power_seperate_timer;
         if(set_power < 100)
         {
@@ -154,19 +216,11 @@ void quasi_driver::tick_ms()
             {
                 available_power = 0;
             }
-            if(temp_igbt == 0)
-            {
-                ch_disable_count += IGBT_TEMP_DISABLE_PERIOD;
-            }
-            else if(temp_igbt < available_power)
+            if(temp_igbt < available_power)
             {
                 available_power = temp_igbt;
             }
-            if(temp_plate == 0)
-            {
-                ch_disable_count += PLATE_TEMP_DISABLE_PERIOD;
-            }
-            else if(temp_plate < available_power)
+            if(temp_plate < available_power)
             {
                 available_power = temp_plate;
             }
@@ -238,7 +292,7 @@ void quasi_driver::tick_ms()
         flags.bits.zero_cross = false;
     }
     //------------------------------------
-    if(ch_disable_count)
+    if(ch_disable_count || system_lock)
     {
         ch_disable_count--;
         if(flags.bits.burn_state == true)
@@ -249,6 +303,8 @@ void quasi_driver::tick_ms()
     else
     {
         info.bits.surge_error = false;
+        info.bits.plate_ntc_error = false;
+        info.bits.igbt_ntc_error = false;
         if(available_power)
         {
             if(flags.bits.pan_state == true)

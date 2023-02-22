@@ -50,6 +50,8 @@
 
 #define PI_CALC_PERIOD 10 // 10mSn
 
+#define NTC_CHECK_PERIOD  1500 // 30sn (50hz)
+
 #define CURRENT_RMS_SAMPLE_NUM      256
 #define VOLTAGE_RMS_SAMPLE_NUM      256
 #define IGBT_TEMP_RMS_SAMPLE_NUM    256
@@ -141,6 +143,11 @@ private:
     void stop();
     uint16_t convert_igbt_temp_to_power(uint16_t &);
     uint16_t convert_plate_temp_to_power(uint16_t &);
+    bool m_sensor_check_flag;
+    bool system_lock;
+    uint32_t m_energy_consuption;
+    uint16_t m_igbt_temp;    
+    uint16_t m_plate_temp;
     uint16_t reduce_power;
     uint16_t ch_disable_count;
     Dedect_t dedect_state;
@@ -153,6 +160,7 @@ private:
     uint32_t rms_sum_plate_temp;
     uint64_t rms_sum_period;
     uint16_t zero_cross_timer;
+    uint16_t ntc_check_timer;
     uint16_t power_seperate_timer;
     uint16_t power_seperate_compare;
     pi_controller pi_pwm{16, 256, SET_PWM_MIN, SET_PWM_MAX};
