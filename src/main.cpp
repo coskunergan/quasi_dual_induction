@@ -227,6 +227,7 @@ static void tmr_config(void)
     tmr_input_config_type A_tmr_input_config_struct;
     tmr_output_config_type B_tmr_output_struct;
     tmr_input_config_type B_tmr_input_config_struct;
+    tmr_output_config_type tmr_oc_init_structure;
 
     /* get system clock */
     crm_clocks_freq_get(&crm_clocks_freq_struct);
@@ -257,11 +258,19 @@ static void tmr_config(void)
     gpio_init_struct.gpio_drive_strength = GPIO_DRIVE_STRENGTH_STRONGER;
     gpio_init(GPIOA, &gpio_init_struct);
 
+    gpio_init_struct.gpio_pins = GPIO_PINS_11;
+    gpio_init_struct.gpio_mode = GPIO_MODE_MUX;
+    gpio_init_struct.gpio_out_type = GPIO_OUTPUT_PUSH_PULL;
+    gpio_init_struct.gpio_pull = GPIO_PULL_NONE;
+    gpio_init_struct.gpio_drive_strength = GPIO_DRIVE_STRENGTH_STRONGER;
+    gpio_init(GPIOA, &gpio_init_struct);    
+
     gpio_bits_set(GPIOA, GPIO_PINS_9 | GPIO_PINS_8 | GPIO_PINS_10);
 
     gpio_pin_mux_config(GPIOA, GPIO_PINS_SOURCE8, GPIO_MUX_2);
     gpio_pin_mux_config(GPIOA, GPIO_PINS_SOURCE9, GPIO_MUX_2);
     gpio_pin_mux_config(GPIOA, GPIO_PINS_SOURCE10, GPIO_MUX_2);
+    gpio_pin_mux_config(GPIOA, GPIO_PINS_SOURCE11, GPIO_MUX_2);
 
     tmr_base_init(TMR1, ChA.period, 0);
     tmr_cnt_dir_set(TMR1, TMR_COUNT_UP);
@@ -278,6 +287,9 @@ static void tmr_config(void)
 
     tmr_output_channel_config(TMR1, TMR_SELECT_CHANNEL_3, &A_tmr_output_struct);
     tmr_channel_value_set(TMR1, TMR_SELECT_CHANNEL_3,  ChA.duty); // pwm duty
+
+    tmr_output_channel_config(TMR1, TMR_SELECT_CHANNEL_4, &A_tmr_output_struct);
+    tmr_channel_value_set(TMR1, TMR_SELECT_CHANNEL_4,  200); // V33b
 
     tmr_input_default_para_init(&A_tmr_input_config_struct);
     A_tmr_input_config_struct.input_channel_select = TMR_SELECT_CHANNEL_1;
@@ -305,6 +317,13 @@ static void tmr_config(void)
     crm_periph_clock_enable(CRM_TMR3_PERIPH_CLOCK, TRUE);
     crm_periph_clock_enable(CRM_GPIOB_PERIPH_CLOCK, TRUE);
 
+    gpio_init_struct.gpio_pins = GPIO_PINS_0;
+    gpio_init_struct.gpio_mode = GPIO_MODE_MUX;
+    gpio_init_struct.gpio_out_type = GPIO_OUTPUT_PUSH_PULL;
+    gpio_init_struct.gpio_pull = GPIO_PULL_NONE;
+    gpio_init_struct.gpio_drive_strength = GPIO_DRIVE_STRENGTH_STRONGER;
+    gpio_init(GPIOB, &gpio_init_struct);    
+
     gpio_init_struct.gpio_pins = GPIO_PINS_1;
     gpio_init_struct.gpio_mode = GPIO_MODE_MUX;
     gpio_init_struct.gpio_out_type = GPIO_OUTPUT_PUSH_PULL;
@@ -328,6 +347,7 @@ static void tmr_config(void)
 
     gpio_bits_set(GPIOB, GPIO_PINS_1 | GPIO_PINS_4 | GPIO_PINS_5);
 
+    gpio_pin_mux_config(GPIOB, GPIO_PINS_SOURCE0, GPIO_MUX_1);
     gpio_pin_mux_config(GPIOB, GPIO_PINS_SOURCE1, GPIO_MUX_1);
     gpio_pin_mux_config(GPIOB, GPIO_PINS_SOURCE4, GPIO_MUX_1);
     gpio_pin_mux_config(GPIOB, GPIO_PINS_SOURCE5, GPIO_MUX_1);
@@ -344,6 +364,9 @@ static void tmr_config(void)
 
     tmr_output_channel_config(TMR3, TMR_SELECT_CHANNEL_2, &B_tmr_output_struct); // guard sinyal kapatma farkı hep 600 olmalı ~5uS
     tmr_channel_value_set(TMR3, TMR_SELECT_CHANNEL_2, ChB.duty + TIMER_GUARD_DELTA);// guard duty
+
+    tmr_output_channel_config(TMR3, TMR_SELECT_CHANNEL_3, &B_tmr_output_struct);
+    tmr_channel_value_set(TMR3, TMR_SELECT_CHANNEL_3,  200); // V33a
 
     tmr_output_channel_config(TMR3, TMR_SELECT_CHANNEL_4, &B_tmr_output_struct);
     tmr_channel_value_set(TMR3, TMR_SELECT_CHANNEL_4, ChB.duty);  // pwm duty
@@ -366,24 +389,63 @@ static void tmr_config(void)
 
     tmr_output_enable(TMR3, TRUE);
     tmr_counter_enable(TMR3, TRUE);
+
+    //----------- FAN Timer -------------
+    crm_periph_clock_enable(CRM_GPIOB_PERIPH_CLOCK, TRUE);
+    crm_periph_clock_enable(CRM_TMR17_PERIPH_CLOCK, TRUE);
+
+    gpio_default_para_init(&gpio_init_struct);
+
+    gpio_init_struct.gpio_pins = GPIO_PINS_7;
+    gpio_init_struct.gpio_mode = GPIO_MODE_MUX;
+    gpio_init_struct.gpio_out_type = GPIO_OUTPUT_PUSH_PULL;
+    gpio_init_struct.gpio_pull = GPIO_PULL_NONE;
+    gpio_init_struct.gpio_drive_strength = GPIO_DRIVE_STRENGTH_STRONGER;
+    gpio_init(GPIOB, &gpio_init_struct);
+
+    gpio_pin_mux_config(GPIOB, GPIO_PINS_SOURCE7, GPIO_MUX_2);
+
+    tmr_base_init(TMR17, 30000, 4); // 1KHz
+    tmr_cnt_dir_set(TMR17, TMR_COUNT_UP);
+    tmr_clock_source_div_set(TMR17, TMR_CLOCK_DIV1);
+
+    tmr_output_default_para_init(&tmr_oc_init_structure);
+    tmr_oc_init_structure.oc_mode = TMR_OUTPUT_CONTROL_PWM_MODE_A;
+    tmr_oc_init_structure.occ_output_state = TRUE;
+    tmr_oc_init_structure.occ_polarity = TMR_OUTPUT_ACTIVE_HIGH;
+    tmr_oc_init_structure.occ_idle_state = TRUE;
+
+    tmr_output_channel_config(TMR17, TMR_SELECT_CHANNEL_1, &tmr_oc_init_structure);
+    tmr_channel_value_set(TMR17, TMR_SELECT_CHANNEL_1, 30000);
+
+    tmr_output_enable(TMR17, TRUE);
+    tmr_counter_enable(TMR17, TRUE);
+    //-----------------------------------
+}
+
+/*************************************/
+
+static void Update_Fan_Speed(void)
+{
+    tmr_channel_value_set(TMR17, TMR_SELECT_CHANNEL_1, (ChA.fan_speed > ChB.fan_speed) ? ChA.fan_speed : ChB.fan_speed);
 }
 
 /*************************************/
 
 static void wdt_config(void)
 {
-  wdt_register_write_enable(TRUE);
-  wdt_divider_set(WDT_CLK_DIV_4);
-  /* set reload value
-   timeout = reload_value * (divider / lick_freq )    (s)
-   lick_freq    = 40000 Hz
-   divider      = 4
-   reload_value = 3000
-   timeout = 3000 * (4 / 40000 ) = 0.3s = 300ms
-  */
-  wdt_reload_value_set(3000 - 1);
-  wdt_counter_reload();
-  wdt_enable();
+    wdt_register_write_enable(TRUE);
+    wdt_divider_set(WDT_CLK_DIV_4);
+    /* set reload value
+     timeout = reload_value * (divider / lick_freq )    (s)
+     lick_freq    = 40000 Hz
+     divider      = 4
+     reload_value = 3000
+     timeout = 3000 * (4 / 40000 ) = 0.3s = 300ms
+    */
+    wdt_reload_value_set(3000 - 1);
+    wdt_counter_reload();
+    wdt_enable();
 }
 
 /*************************************/
@@ -500,7 +562,7 @@ int main(void)
     {
         printf("Modbus task was created successfully.\r\n");
     }
-    
+
     /* create led task */
     if(xTaskCreate((TaskFunction_t)led_task_function,
                    (const char *)"Led_task",
@@ -514,7 +576,7 @@ int main(void)
     else
     {
         printf("LED task was created successfully.\r\n");
-    }    
+    }
 
     /* exit critical */
     taskEXIT_CRITICAL();
@@ -552,6 +614,7 @@ void led_task_function(void *pvParameters)
         //at32_led_toggle(LED3);
         wdt_counter_reload();
         vTaskDelay(250);
+        Update_Fan_Speed();
         mcu_temp = (ADC_TEMP_BASE - (double)adc1_ordinary_valuetab[7] * ADC_VREF / 4096) / ADC_TEMP_SLOPE + 25;
     }
 }

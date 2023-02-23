@@ -135,7 +135,7 @@ public:
     uint16_t frequency;
     uint16_t voltage;
     uint16_t pulse_dedect_with;
-    uint8_t fan_speed;
+    uint16_t fan_speed;
     uint16_t captured_period;
     uint16_t pulse_count;
     Info_Flags_t info;

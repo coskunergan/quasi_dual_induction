@@ -25,6 +25,7 @@ quasi_driver::quasi_driver()
     system_lock = false;
     rms_igbt_temp = 3900;
     rms_plate_temp = 200;
+    fan_speed = 0;
     stop();
 }
 
@@ -41,8 +42,10 @@ uint16_t quasi_driver::convert_igbt_temp_to_power(uint16_t &t)
         temp /= 1500;
         //---- fan speed calc.---
         info.value &= 0xFFF0;
-        if(1380 > temp)// 3800 den aşağıda fan çalışır!
+        fan_speed = 0;
+        if(1380 > temp)// 3740 dan aşağıda fan çalışır!
         {
+            fan_speed = ((1380 - temp) * 21) + 100;
             fan = (1380 - temp) / 32;
             if(fan > 15)
             {
