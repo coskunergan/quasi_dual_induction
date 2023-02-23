@@ -35,6 +35,7 @@ uint16_t quasi_driver::convert_igbt_temp_to_power(uint16_t &t)
 {
     uint32_t temp = 0;
     uint8_t fan;
+    info.bits.igbt_high_temp = false;
     if(t > 2360) //~100°C
     {
         temp = t - 2360;
@@ -54,10 +55,9 @@ uint16_t quasi_driver::convert_igbt_temp_to_power(uint16_t &t)
             info.value |= fan;
         }
         //-----------------------
-        temp += 1000;
-        info.bits.igbt_high_temp = false;
+        temp += 1000;    
     }
-    else
+    else if(t > 99)
     {
         info.bits.igbt_high_temp = true;
         ch_disable_count = IGBT_TEMP_DISABLE_PERIOD;
@@ -65,7 +65,7 @@ uint16_t quasi_driver::convert_igbt_temp_to_power(uint16_t &t)
     if(t > 3950 || t < 100)
     {
         info.bits.igbt_ntc_error = true;
-        ch_disable_count = IGBT_TEMP_DISABLE_PERIOD;
+        ch_disable_count = TEMP_SENSOR_CHECK_PERIOD;
     }
     return temp;
 }
@@ -75,6 +75,7 @@ uint16_t quasi_driver::convert_igbt_temp_to_power(uint16_t &t)
 uint16_t quasi_driver::convert_plate_temp_to_power(uint16_t &t)
 {
     uint32_t temp = 0;
+    info.bits.plate_high_temp = false;
     if(t < 3750)
     {
         temp = 3750 - t;
@@ -91,11 +92,15 @@ uint16_t quasi_driver::convert_plate_temp_to_power(uint16_t &t)
     {
         ch_disable_count = PLATE_TEMP_DISABLE_PERIOD;
     }
-    info.bits.plate_high_temp = (t > 3850) ? true : false;
+    
     if(t > 3950 || t < 50)
     {
         info.bits.plate_ntc_error = true;
-        ch_disable_count = PLATE_TEMP_DISABLE_PERIOD;
+        ch_disable_count = TEMP_SENSOR_CHECK_PERIOD;
+    }
+    else if(t > 3850)
+    {
+        info.bits.plate_high_temp = true;
     }
     return temp;
 }
