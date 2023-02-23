@@ -23,8 +23,6 @@ quasi_driver::quasi_driver()
     power_seperate_timer = 0;
     ntc_check_timer = 0;
     system_lock = false;
-    rms_sum_igbt_temp = 3900 * IGBT_TEMP_RMS_SAMPLE_NUM;
-    rms_sum_plate_temp = 200 * PLATE_TEMP_RMS_SAMPLE_NUM;
     rms_igbt_temp = 3900;
     rms_plate_temp = 200;
     stop();
