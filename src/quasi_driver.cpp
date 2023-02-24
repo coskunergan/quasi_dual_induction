@@ -147,7 +147,7 @@ void quasi_driver::tick_ms()
                 {
                     if(m_energy_consuption > (1000UL * NTC_CHECK_PERIOD)) //1000W/30sn
                     {
-                        if(rms_igbt_temp > m_igbt_temp - 50)
+                        if((rms_igbt_temp > m_igbt_temp - 10) && (rms_igbt_temp < m_igbt_temp + 10))
                         {
                             info.bits.igbt_ntc_error = true;
                             system_lock = true;
