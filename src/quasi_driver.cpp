@@ -21,7 +21,7 @@ quasi_driver::quasi_driver()
     m_igbt_temp = 0;
     m_sensor_check_flag = false;
     power_seperate_timer = 0;
-    ntc_check_timer = 0;
+    ntc_check_timer = NTC_CHECK_PERIOD / 10;
     system_lock = false;
     rms_igbt_temp = 3900;
     rms_plate_temp = 200;
@@ -55,7 +55,7 @@ uint16_t quasi_driver::convert_igbt_temp_to_power(uint16_t &t)
             info.value |= fan;
         }
         //-----------------------
-        temp += 1000;    
+        temp += 1000;
     }
     else if(t > 99)
     {
@@ -92,7 +92,7 @@ uint16_t quasi_driver::convert_plate_temp_to_power(uint16_t &t)
     {
         ch_disable_count = PLATE_TEMP_DISABLE_PERIOD;
     }
-    
+
     if(t > 3950 || t < 50)
     {
         info.bits.plate_ntc_error = true;
@@ -131,22 +131,23 @@ void quasi_driver::tick_ms()
         if(m_sensor_check_flag == false)
         {
             m_energy_consuption += available_power;
-            if(++ntc_check_timer > NTC_CHECK_PERIOD)
+            if(ntc_check_timer == 0)
             {
-                ntc_check_timer = 0;
+                ntc_check_timer = NTC_CHECK_PERIOD / 10;
                 if(m_igbt_temp == 0)
                 {
                     if(rms_igbt_temp > 3800) // must be cold!
                     {
                         m_igbt_temp = rms_igbt_temp;
                         m_plate_temp = rms_plate_temp;
+                        ntc_check_timer = NTC_CHECK_PERIOD;
                     }
                 }
                 else
                 {
                     if(m_energy_consuption > (1000UL * NTC_CHECK_PERIOD)) //1000W/30sn
                     {
-                        if(rms_igbt_temp > m_igbt_temp - 10)
+                        if(rms_igbt_temp > m_igbt_temp - 50)
                         {
                             info.bits.igbt_ntc_error = true;
                             system_lock = true;
@@ -164,8 +165,16 @@ void quasi_driver::tick_ms()
                             }
                         }
                     }
+                    else
+                    {
+                        m_igbt_temp = 0;// test again
+                    }
                 }
                 m_energy_consuption = 0;
+            }
+            else
+            {
+                ntc_check_timer--;
             }
         }
         //------------------------

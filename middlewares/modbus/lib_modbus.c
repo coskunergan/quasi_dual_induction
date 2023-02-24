@@ -22,6 +22,8 @@ uint8_t SleepAbortWhileTransmit = MB_FALSE;
 uint16_t *usRegInputBuf[REG_INPUT_NREGS + 1];
 uint16_t *usRegHoldingBuf[REG_HOLDING_NREGS + 1];
 
+extern bool ext_board;
+
 /*********************************************************/
 /*********************************************************/
 /*********************************************************/
@@ -246,7 +248,14 @@ void Modbus_Init(void)
         {
             if(!gpio_input_data_bit_read(GPIOA, GPIO_PINS_13))
             {
-                adr = 2;
+                if(ext_board)
+                {
+                    adr = 3;
+                }
+                else
+                {
+                    adr = 2;
+                }
             }
         }
     }

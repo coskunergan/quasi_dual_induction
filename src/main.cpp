@@ -64,6 +64,8 @@ volatile uint16_t adc1_ordinary_valuetab[8] = {0};
 
 uint16_t mcu_temp;
 
+bool ext_board = false;
+
 /*************************************/
 
 static void gpio_config(void)
@@ -85,6 +87,25 @@ static void gpio_config(void)
     gpio_initstructure.gpio_pins = GPIO_PINS_13;
     gpio_initstructure.gpio_pull = GPIO_PULL_NONE;
     gpio_init(GPIOA, &gpio_initstructure);
+
+    /* ID check pin configure the gpio */
+    gpio_initstructure.gpio_drive_strength = GPIO_DRIVE_STRENGTH_STRONGER;
+    gpio_initstructure.gpio_out_type  = GPIO_OUTPUT_PUSH_PULL;
+    gpio_initstructure.gpio_mode = GPIO_MODE_INPUT;
+    gpio_initstructure.gpio_pins = GPIO_PINS_11;
+    gpio_initstructure.gpio_pull = GPIO_PULL_UP;
+    gpio_init(GPIOA, &gpio_initstructure);
+
+    if(!gpio_input_data_bit_read(GPIOA, GPIO_PINS_11))
+    {
+        if(!gpio_input_data_bit_read(GPIOA, GPIO_PINS_11))
+        {
+            if(!gpio_input_data_bit_read(GPIOA, GPIO_PINS_11))
+            {
+                ext_board = true;
+            }
+        }
+    }
 }
 
 /*************************************/
