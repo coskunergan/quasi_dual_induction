@@ -136,7 +136,7 @@ void quasi_driver::tick_ms()
                 ntc_check_timer = NTC_CHECK_PERIOD / 10;
                 if(m_igbt_temp == 0)
                 {
-                    if(rms_igbt_temp > 3800) // must be cold!
+                    if(rms_igbt_temp > 3800 && rms_plate_temp < 300) // must be cold!
                     {
                         m_igbt_temp = rms_igbt_temp;
                         m_plate_temp = rms_plate_temp;
@@ -154,7 +154,7 @@ void quasi_driver::tick_ms()
                         }
                         else
                         {
-                            if(rms_plate_temp < m_plate_temp + 10)
+                            if((rms_plate_temp < m_plate_temp + 10) && (rms_plate_temp > m_plate_temp - 10))
                             {
                                 info.bits.plate_ntc_error = true;
                                 system_lock = true;
