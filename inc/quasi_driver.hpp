@@ -30,7 +30,7 @@
 #define GAP_OPERATING_VOLTAGE 10  // AC
 
 #define MIN_OPERATING_FREQUENCY 45  // Hz
-#define MAX_OPERATING_FREQUENCY 55  // Hz
+#define MAX_OPERATING_FREQUENCY 65  // Hz
 
 #define SET_PWM_MAX 3000 //~1500W
 #define SET_PWM_MIN (PWM_START_DUTY + DUTY_RAMP_VALUE)
@@ -145,6 +145,7 @@ private:
     void stop();
     uint16_t convert_igbt_temp_to_power(uint16_t &);
     uint16_t convert_plate_temp_to_power(uint16_t &);
+    void check_ntc_healt();
     bool m_sensor_check_flag;
     bool system_lock;
     uint32_t m_energy_consuption;
