@@ -40,14 +40,23 @@ uint16_t quasi_driver::convert_igbt_temp_to_power(uint16_t &t)
     {
         temp = t - 2360;
         temp *= temp;
-        temp /= 1500;
+        temp /= 800;
         //---- fan speed calc.---
         info.value &= 0xFFF0;
         fan_speed = 0;
-        if(1380 > temp)// 3740 dan aşağıda fan çalışır!
+        if(3740 > t)// 3740 dan aşağıda fan çalışır!
         {
-            fan_speed = ((1380 - temp) * 21) + 100;
-            fan = (1380 - temp) / 32;
+            //----- INT pwm fan pin -----
+            if(t > 3500)
+            {
+                fan_speed = ((3740 - t) << 7);
+            }
+            else
+            {
+                fan_speed = 30000;
+            }
+            //---------------------------
+            fan = (3740 - t) >> 4; // /16
             if(fan > 15)
             {
                 fan = 15;
@@ -55,7 +64,7 @@ uint16_t quasi_driver::convert_igbt_temp_to_power(uint16_t &t)
             info.value |= fan;
         }
         //-----------------------
-        temp += 1000;
+        temp += 100;
     }
     else if(t > 99)
     {
@@ -81,7 +90,7 @@ uint16_t quasi_driver::convert_plate_temp_to_power(uint16_t &t)
         temp = 3750 - t;
         temp *= temp;
         temp /= 16;
-        temp += 1000;
+        temp += 100;
         if(temp > 3700)
         {
             temp = 3700;
@@ -125,8 +134,29 @@ void quasi_driver::tick_ms()
         rms_plate_temp = (rms_plate_temp + ((rms_sum_plate_temp / PLATE_TEMP_RMS_SAMPLE_NUM) / rms_plate_temp)) / 2;
         output_power = CONVERT_POWER(rms_voltage, rms_current);
         voltage = CONVERT_VOLTAGE(rms_voltage);
+        available_power = set_power;
         uint16_t temp_igbt = convert_igbt_temp_to_power(rms_igbt_temp);
+        available_power = (temp_igbt < available_power) ? temp_igbt : available_power;
         uint16_t temp_plate = convert_plate_temp_to_power(rms_plate_temp);
+        available_power = (temp_plate < available_power) ? temp_plate : available_power;
+        ++power_seperate_timer;
+        if(available_power < 100)
+        {
+            available_power = 0;
+        }
+        else if(available_power < 1000)
+        {
+            if(power_seperate_timer > POWER_SEPERATE_PERIOD)
+            {
+                power_seperate_timer = 0;
+                power_seperate_compare = (POWER_SEPERATE_PERIOD * 10) / (10000 / available_power);
+                available_power = 1000;
+            }
+            if(power_seperate_timer == power_seperate_compare)
+            {
+                available_power = 0;
+            }
+        }
         //------------------------
         if(m_sensor_check_flag == false)
         {
@@ -178,28 +208,6 @@ void quasi_driver::tick_ms()
             }
         }
         //------------------------
-        ++power_seperate_timer;
-        if(set_power < 100)
-        {
-            available_power = set_power = 0;
-        }
-        else if(set_power < 1000)
-        {
-            if(power_seperate_timer > POWER_SEPERATE_PERIOD)
-            {
-                power_seperate_timer = 0;
-                power_seperate_compare = (POWER_SEPERATE_PERIOD * 10) / (10000 / set_power);
-                available_power = 1000;
-            }
-            if(power_seperate_timer == power_seperate_compare)
-            {
-                available_power = 0;
-            }
-        }
-        else
-        {
-            available_power = set_power;
-        }
         if(flags.bits.burn_state == true)
         {
             if((voltage < MIN_OPERATING_VOLTAGE) ||
@@ -230,14 +238,6 @@ void quasi_driver::tick_ms()
             else
             {
                 available_power = 0;
-            }
-            if(temp_igbt < available_power)
-            {
-                available_power = temp_igbt;
-            }
-            if(temp_plate < available_power)
-            {
-                available_power = temp_plate;
             }
             set_duty = (uint16_t)pi_pwm.update(available_power, output_power);
             if((available_power == 0) ||

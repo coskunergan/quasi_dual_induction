@@ -66,6 +66,8 @@ uint16_t mcu_temp;
 
 bool ext_board = false;
 
+// #define DEBUG_MODE_ON // comment for release mode!!
+
 /*************************************/
 
 static void gpio_config(void)
@@ -86,8 +88,9 @@ static void gpio_config(void)
     gpio_initstructure.gpio_mode = GPIO_MODE_INPUT;
     gpio_initstructure.gpio_pins = GPIO_PINS_13;
     gpio_initstructure.gpio_pull = GPIO_PULL_NONE;
+#ifndef DEBUG_MODE_ON
     gpio_init(GPIOA, &gpio_initstructure);
-
+#endif
     /* ID check pin configure the gpio */
     gpio_initstructure.gpio_drive_strength = GPIO_DRIVE_STRENGTH_STRONGER;
     gpio_initstructure.gpio_out_type  = GPIO_OUTPUT_PUSH_PULL;
@@ -284,7 +287,7 @@ static void tmr_config(void)
     gpio_init_struct.gpio_out_type = GPIO_OUTPUT_PUSH_PULL;
     gpio_init_struct.gpio_pull = GPIO_PULL_NONE;
     gpio_init_struct.gpio_drive_strength = GPIO_DRIVE_STRENGTH_STRONGER;
-    gpio_init(GPIOA, &gpio_init_struct);    
+    gpio_init(GPIOA, &gpio_init_struct);
 
     gpio_bits_set(GPIOA, GPIO_PINS_9 | GPIO_PINS_8 | GPIO_PINS_10);
 
@@ -343,7 +346,7 @@ static void tmr_config(void)
     gpio_init_struct.gpio_out_type = GPIO_OUTPUT_PUSH_PULL;
     gpio_init_struct.gpio_pull = GPIO_PULL_NONE;
     gpio_init_struct.gpio_drive_strength = GPIO_DRIVE_STRENGTH_STRONGER;
-    gpio_init(GPIOB, &gpio_init_struct);    
+    gpio_init(GPIOB, &gpio_init_struct);
 
     gpio_init_struct.gpio_pins = GPIO_PINS_1;
     gpio_init_struct.gpio_mode = GPIO_MODE_MUX;
@@ -452,7 +455,7 @@ static void Update_Fan_Speed(void)
 }
 
 /*************************************/
-
+#ifndef DEBUG_MODE_ON
 static void wdt_config(void)
 {
     wdt_register_write_enable(TRUE);
@@ -468,7 +471,7 @@ static void wdt_config(void)
     wdt_counter_reload();
     wdt_enable();
 }
-
+#endif
 /*************************************/
 /*************************************/
 /*************************************/
@@ -478,6 +481,7 @@ static void wdt_config(void)
 
 int main(void)
 {
+#ifndef DEBUG_MODE_ON
     wdt_config();
 
     for(volatile uint32_t t = 0; t < 500000; t++) //~3sec
@@ -485,6 +489,7 @@ int main(void)
         __NOP();
         wdt_counter_reload();
     }
+#endif
 
     nvic_priority_group_config(NVIC_PRIORITY_GROUP_4);
 
@@ -492,7 +497,9 @@ int main(void)
 
     /* init led2 and led3 */
     at32_led_init(LED2);
-    at32_led_init(LED3); // comment pin for debug!!!
+#ifndef DEBUG_MODE_ON
+    at32_led_init(LED3);
+#endif
 
     exti_config();
 
@@ -549,7 +556,9 @@ int main(void)
     eMB_AddReadOnlyReg(&ChB.available_power, 48, 1);
 
     /* init usart1 */
+#ifndef DEBUG_MODE_ON
     uart_print_init(9600); // comment func. for debug!!!
+#endif
 
     /* enter critical */
     taskENTER_CRITICAL();
@@ -566,7 +575,9 @@ int main(void)
     }
     else
     {
+#ifndef DEBUG_MODE_ON
         printf("System task was created successfully.\r\n");
+#endif
     }
 
     /* create modbus task */
@@ -581,7 +592,9 @@ int main(void)
     }
     else
     {
+#ifndef DEBUG_MODE_ON
         printf("Modbus task was created successfully.\r\n");
+#endif
     }
 
     /* create led task */
@@ -596,7 +609,9 @@ int main(void)
     }
     else
     {
+#ifndef DEBUG_MODE_ON
         printf("LED task was created successfully.\r\n");
+#endif
     }
 
     /* exit critical */
@@ -610,7 +625,9 @@ int main(void)
 
 void system_task_function(void *pvParameters)
 {
+#ifndef DEBUG_MODE_ON
     printf("System Task Start.\r\n");
+#endif
     while(1)
     {
         vTaskDelay(1);
@@ -629,11 +646,18 @@ void system_task_function(void *pvParameters)
 /* led task function */
 void led_task_function(void *pvParameters)
 {
+#ifndef DEBUG_MODE_ON
     printf("Led Task Start.\r\n");
+#endif
     while(1)
     {
         //at32_led_toggle(LED3);
+#ifndef DEBUG_MODE_ON
         wdt_counter_reload();
+#else
+        ChA.flags.bits.zero_cross = true;
+        ChB.flags.bits.zero_cross = true;
+#endif
         vTaskDelay(250);
         Update_Fan_Speed();
         mcu_temp = (ADC_TEMP_BASE - (double)adc1_ordinary_valuetab[7] * ADC_VREF / 4096) / ADC_TEMP_SLOPE + 25;
@@ -646,7 +670,9 @@ void led_task_function(void *pvParameters)
 void modbus_task_function(void *pvParameters)
 {
     static uint32_t set_clear_timer = 0;
+#ifndef DEBUG_MODE_ON
     printf("MODBUS Task Start.\r\n");
+#endif
     while(1)
     {
         vTaskDelay(1);

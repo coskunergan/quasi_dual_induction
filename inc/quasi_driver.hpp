@@ -140,6 +140,7 @@ public:
     uint16_t captured_period;
     uint16_t pulse_count;
     Info_Flags_t info;
+    System_Flags_t flags;
 private:
     void stop();
     uint16_t convert_igbt_temp_to_power(uint16_t &);
@@ -154,7 +155,6 @@ private:
     Dedect_t dedect_state;
     uint16_t dedect_period;
     uint16_t stable_count;
-    System_Flags_t flags;
     uint32_t rms_sum_current;
     uint32_t rms_sum_voltage;
     uint32_t rms_sum_igbt_temp;
