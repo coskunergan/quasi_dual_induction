@@ -78,7 +78,7 @@ static void gpio_config(void)
 
     gpio_default_para_init(&gpio_initstructure);
     gpio_initstructure.gpio_mode = GPIO_MODE_ANALOG;
-    gpio_initstructure.gpio_pins = GPIO_PINS_0 | GPIO_PINS_1 | GPIO_PINS_2 | GPIO_PINS_3 | GPIO_PINS_4 | GPIO_PINS_5 | GPIO_PINS_6;
+    gpio_initstructure.gpio_pins = GPIO_PINS_0 | GPIO_PINS_1 | GPIO_PINS_2 | GPIO_PINS_3 | GPIO_PINS_4 | GPIO_PINS_5 | GPIO_PINS_6 | GPIO_PINS_7;
     gpio_initstructure.gpio_pull = GPIO_PULL_DOWN;
     gpio_init(GPIOA, &gpio_initstructure);
 
@@ -151,13 +151,23 @@ static void adc_config(void)
     adc_base_struct.data_align = ADC_RIGHT_ALIGNMENT;
     adc_base_struct.ordinary_channel_length = 8;
     adc_base_config(ADC1, &adc_base_struct);
-    adc_ordinary_channel_set(ADC1, ADC_CHANNEL_0, 1, ADC_SAMPLETIME_239_5);
-    adc_ordinary_channel_set(ADC1, ADC_CHANNEL_1, 2, ADC_SAMPLETIME_239_5);
-    adc_ordinary_channel_set(ADC1, ADC_CHANNEL_2, 3, ADC_SAMPLETIME_239_5);
-    adc_ordinary_channel_set(ADC1, ADC_CHANNEL_3, 4, ADC_SAMPLETIME_239_5);
-    adc_ordinary_channel_set(ADC1, ADC_CHANNEL_4, 5, ADC_SAMPLETIME_239_5);
-    adc_ordinary_channel_set(ADC1, ADC_CHANNEL_5, 6, ADC_SAMPLETIME_239_5);
-    adc_ordinary_channel_set(ADC1, ADC_CHANNEL_6, 7, ADC_SAMPLETIME_239_5);
+#ifndef FODA_G3_PLATFORM     
+    adc_ordinary_channel_set(ADC1, ADC_CHANNEL_0, 1, ADC_SAMPLETIME_239_5); // ChA igbt ntc
+    adc_ordinary_channel_set(ADC1, ADC_CHANNEL_1, 2, ADC_SAMPLETIME_239_5); // ChB igbt ntc 
+    adc_ordinary_channel_set(ADC1, ADC_CHANNEL_2, 3, ADC_SAMPLETIME_239_5); // ChA curr
+    adc_ordinary_channel_set(ADC1, ADC_CHANNEL_3, 4, ADC_SAMPLETIME_239_5); // ChA plate ntc    
+    adc_ordinary_channel_set(ADC1, ADC_CHANNEL_4, 5, ADC_SAMPLETIME_239_5); // ChB plate ntc    
+    adc_ordinary_channel_set(ADC1, ADC_CHANNEL_5, 6, ADC_SAMPLETIME_239_5); // ChB curr    
+    adc_ordinary_channel_set(ADC1, ADC_CHANNEL_6, 7, ADC_SAMPLETIME_239_5); // ChA,ChB Voltage 
+#else
+    adc_ordinary_channel_set(ADC1, ADC_CHANNEL_1, 1, ADC_SAMPLETIME_239_5); // ChA igbt ntc
+    adc_ordinary_channel_set(ADC1, ADC_CHANNEL_7, 2, ADC_SAMPLETIME_239_5); // ChB igbt ntc 
+    adc_ordinary_channel_set(ADC1, ADC_CHANNEL_5, 3, ADC_SAMPLETIME_239_5); // ChA curr
+    adc_ordinary_channel_set(ADC1, ADC_CHANNEL_2, 4, ADC_SAMPLETIME_239_5); // ChA plate ntc   
+    adc_ordinary_channel_set(ADC1, ADC_CHANNEL_3, 5, ADC_SAMPLETIME_239_5); // ChB plate ntc      
+    adc_ordinary_channel_set(ADC1, ADC_CHANNEL_6, 6, ADC_SAMPLETIME_239_5); // ChB curr       
+    adc_ordinary_channel_set(ADC1, ADC_CHANNEL_0, 7, ADC_SAMPLETIME_239_5); // ChA,ChB Voltage 
+#endif
     adc_ordinary_channel_set(ADC1, ADC_CHANNEL_16, 8, ADC_SAMPLETIME_239_5);
     adc_ordinary_conversion_trigger_set(ADC1, ADC12_ORDINARY_TRIG_SOFTWARE, TRUE);
     adc_dma_mode_enable(ADC1, TRUE);
@@ -187,6 +197,7 @@ static void exti_config(void)
 
     scfg_exint_line_config(SCFG_PORT_SOURCE_GPIOA, SCFG_PINS_SOURCE7);
 
+#ifndef FODA_G3_PLATFORM
     exint_default_para_init(&zero_exint_init_struct);
     zero_exint_init_struct.line_enable = TRUE;
     zero_exint_init_struct.line_mode = EXINT_LINE_INTERRUPUT;
@@ -195,6 +206,16 @@ static void exti_config(void)
     exint_init(&zero_exint_init_struct);
     exint_flag_clear(EXINT_LINE_7); // ZeroCross pin
     nvic_irq_enable(EXINT15_4_IRQn, 2, 2);
+#else
+    exint_default_para_init(&zero_exint_init_struct);
+    zero_exint_init_struct.line_enable = TRUE;
+    zero_exint_init_struct.line_mode = EXINT_LINE_INTERRUPUT;
+    zero_exint_init_struct.line_select = EXINT_LINE_4;
+    zero_exint_init_struct.line_polarity = EXINT_TRIGGER_RISING_EDGE;
+    exint_init(&zero_exint_init_struct);
+    exint_flag_clear(EXINT_LINE_4); // ZeroCross pin
+    nvic_irq_enable(EXINT15_4_IRQn, 2, 2);
+#endif    
 
     scfg_exint_line_config(SCFG_PORT_SOURCE_GPIOF, SCFG_PINS_SOURCE0);
 
@@ -501,9 +522,9 @@ int main(void)
     at32_led_init(LED3);
 #endif
 
-    exti_config();
-
     gpio_config();
+
+    exti_config();
 
     dma_config();
 

@@ -78,6 +78,7 @@ add_executable(${EXECUTABLE} ${SRC_FILES})
 
 # List of compiler defines, prefix with -D compiler option
 target_compile_definitions(${EXECUTABLE} PRIVATE
+        #-D FODA_G3_PLATFORM
         -D ARM_MATH_CM4=true
         -D USE_STDPERIPH_DRIVER
         -D AT32F421K8T7

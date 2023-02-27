@@ -238,9 +238,13 @@ void EXINT1_0_IRQHandler(void)
         tmr_sub_mode_select(TMR3, TMR_SUB_MODE_DIABLE); // TRG OFF
         exint_flag_clear(EXINT_LINE_0);
     }
-    if(exint_flag_get(EXINT_LINE_1) != RESET) // INT PPG2 Pin
+    if(exint_flag_get(EXINT_LINE_1) != RESET) // INT PPG2 Pin G1.3
     {
+#ifndef FODA_G3_PLATFORM
         ChB.int_ppg_limit();
+#else
+        ChA.int_ppg_limit();
+#endif
         exint_flag_clear(EXINT_LINE_1);
     }
 }
@@ -249,29 +253,42 @@ void EXINT1_0_IRQHandler(void)
 
 void EXINT3_2_IRQHandler(void)
 {
-    if(exint_flag_get(EXINT_LINE_3) != RESET) // INT PPG1 Pin
-    {        
+    if(exint_flag_get(EXINT_LINE_3) != RESET) // INT PPG1 Pin G1.3
+    {
+#ifndef FODA_G3_PLATFORM
         ChA.int_ppg_limit();
+#else
+        ChB.int_ppg_limit();
+#endif
         exint_flag_clear(EXINT_LINE_3);
-    }      
+    }
 }
 
 /*************************************/
 
 void EXINT15_4_IRQHandler(void)
 {
+#ifndef FODA_G3_PLATFORM
     if(exint_flag_get(EXINT_LINE_7) != RESET) // zero Cross Pin
     {
         ChA.zero_cross();
         ChB.zero_cross();
         exint_flag_clear(EXINT_LINE_7);
     }
+#else
+    if(exint_flag_get(EXINT_LINE_4) != RESET) // zero Cross Pin
+    {
+        ChA.zero_cross();
+        ChB.zero_cross();
+        exint_flag_clear(EXINT_LINE_4);
+    }
+#endif
     if(exint_flag_get(EXINT_LINE_6) != RESET) // INT PPG Pin
-    {        
+    {
         ChA.int_ppg_max();
         ChB.int_ppg_max();
         exint_flag_clear(EXINT_LINE_6);
-    }    
+    }
 }
 
 /*************************************/
