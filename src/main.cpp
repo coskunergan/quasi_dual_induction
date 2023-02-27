@@ -78,7 +78,11 @@ static void gpio_config(void)
 
     gpio_default_para_init(&gpio_initstructure);
     gpio_initstructure.gpio_mode = GPIO_MODE_ANALOG;
-    gpio_initstructure.gpio_pins = GPIO_PINS_0 | GPIO_PINS_1 | GPIO_PINS_2 | GPIO_PINS_3 | GPIO_PINS_4 | GPIO_PINS_5 | GPIO_PINS_6 | GPIO_PINS_7;
+#ifndef FODA_G3_PLATFORM       
+    gpio_initstructure.gpio_pins = GPIO_PINS_0 | GPIO_PINS_1 | GPIO_PINS_2 | GPIO_PINS_3 | GPIO_PINS_4 | GPIO_PINS_5 | GPIO_PINS_6;
+#else
+    gpio_initstructure.gpio_pins = GPIO_PINS_0 | GPIO_PINS_1 | GPIO_PINS_2 | GPIO_PINS_3 | GPIO_PINS_5 | GPIO_PINS_6 | GPIO_PINS_7;
+#endif    
     gpio_initstructure.gpio_pull = GPIO_PULL_DOWN;
     gpio_init(GPIOA, &gpio_initstructure);
 
