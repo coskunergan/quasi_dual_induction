@@ -196,7 +196,7 @@ void quasi_driver::tick_ms()
         if(++power_seperate_timer > POWER_SEPERATE_PERIOD)
         {
             power_seperate_timer = 0;
-            power_seperate_compare = (POWER_SEPERATE_PERIOD * 10) / (10000 / available_power) + 25;
+            power_seperate_compare = (POWER_SEPERATE_PERIOD * 10) / (10000 / available_power);
         }
         if(available_power < 100)
         {
@@ -204,13 +204,17 @@ void quasi_driver::tick_ms()
         }
         else if(available_power < 1000)
         {
+            if(power_seperate_timer == power_seperate_compare)
+            {
+                dedect_period = (POWER_SEPERATE_PERIOD + 1) - power_seperate_timer;
+            }
             if(power_seperate_timer > power_seperate_compare)
             {
                 available_power = 0;
             }
             else
             {
-                available_power = 1000;
+                available_power = 1500;
             }
         }
         //------------------------
@@ -372,7 +376,6 @@ void quasi_driver::stop()
     pulse_count = 0;
     flags.value = 0;
     dedect_state = IDLE;
-    dedect_period = PULSE_DEDECT_FAST_PERIOD;
     reduce_power = 0;
     pi_pwm.clear();
 }

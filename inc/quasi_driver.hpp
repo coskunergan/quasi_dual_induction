@@ -149,7 +149,7 @@ private:
     bool m_sensor_check_flag;
     bool system_lock;
     uint32_t m_energy_consuption;
-    uint16_t m_igbt_temp;    
+    uint16_t m_igbt_temp;
     uint16_t m_plate_temp;
     uint16_t reduce_power;
     uint16_t ch_disable_count;
