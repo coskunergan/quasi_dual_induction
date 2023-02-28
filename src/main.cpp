@@ -164,12 +164,12 @@ static void adc_config(void)
     adc_ordinary_channel_set(ADC1, ADC_CHANNEL_5, 6, ADC_SAMPLETIME_239_5); // ChB curr    
     adc_ordinary_channel_set(ADC1, ADC_CHANNEL_6, 7, ADC_SAMPLETIME_239_5); // ChA,ChB Voltage 
 #else
-    adc_ordinary_channel_set(ADC1, ADC_CHANNEL_1, 1, ADC_SAMPLETIME_239_5); // ChA igbt ntc
-    adc_ordinary_channel_set(ADC1, ADC_CHANNEL_7, 2, ADC_SAMPLETIME_239_5); // ChB igbt ntc 
-    adc_ordinary_channel_set(ADC1, ADC_CHANNEL_5, 3, ADC_SAMPLETIME_239_5); // ChA curr
-    adc_ordinary_channel_set(ADC1, ADC_CHANNEL_2, 4, ADC_SAMPLETIME_239_5); // ChA plate ntc   
-    adc_ordinary_channel_set(ADC1, ADC_CHANNEL_3, 5, ADC_SAMPLETIME_239_5); // ChB plate ntc      
-    adc_ordinary_channel_set(ADC1, ADC_CHANNEL_6, 6, ADC_SAMPLETIME_239_5); // ChB curr       
+    adc_ordinary_channel_set(ADC1, ADC_CHANNEL_7, 1, ADC_SAMPLETIME_239_5); // ChB igbt ntc 
+    adc_ordinary_channel_set(ADC1, ADC_CHANNEL_1, 2, ADC_SAMPLETIME_239_5); // ChA igbt ntc
+    adc_ordinary_channel_set(ADC1, ADC_CHANNEL_6, 3, ADC_SAMPLETIME_239_5); // ChB curr       
+    adc_ordinary_channel_set(ADC1, ADC_CHANNEL_3, 4, ADC_SAMPLETIME_239_5); // ChB plate ntc      
+    adc_ordinary_channel_set(ADC1, ADC_CHANNEL_2, 5, ADC_SAMPLETIME_239_5); // ChA plate ntc   
+    adc_ordinary_channel_set(ADC1, ADC_CHANNEL_5, 6, ADC_SAMPLETIME_239_5); // ChA curr
     adc_ordinary_channel_set(ADC1, ADC_CHANNEL_0, 7, ADC_SAMPLETIME_239_5); // ChA,ChB Voltage 
 #endif
     adc_ordinary_channel_set(ADC1, ADC_CHANNEL_16, 8, ADC_SAMPLETIME_239_5);
@@ -338,7 +338,7 @@ static void tmr_config(void)
     tmr_channel_value_set(TMR1, TMR_SELECT_CHANNEL_3,  ChA.duty); // pwm duty
 
     tmr_output_channel_config(TMR1, TMR_SELECT_CHANNEL_4, &A_tmr_output_struct);
-    tmr_channel_value_set(TMR1, TMR_SELECT_CHANNEL_4,  200); // V33b
+    tmr_channel_value_set(TMR1, TMR_SELECT_CHANNEL_4,  0); // V33b // max 1800 -> 200
 
     tmr_input_default_para_init(&A_tmr_input_config_struct);
     A_tmr_input_config_struct.input_channel_select = TMR_SELECT_CHANNEL_1;
@@ -415,7 +415,7 @@ static void tmr_config(void)
     tmr_channel_value_set(TMR3, TMR_SELECT_CHANNEL_2, ChB.duty + TIMER_GUARD_DELTA);// guard duty
 
     tmr_output_channel_config(TMR3, TMR_SELECT_CHANNEL_3, &B_tmr_output_struct);
-    tmr_channel_value_set(TMR3, TMR_SELECT_CHANNEL_3,  200); // V33a
+    tmr_channel_value_set(TMR3, TMR_SELECT_CHANNEL_3,  0); // V33a
 
     tmr_output_channel_config(TMR3, TMR_SELECT_CHANNEL_4, &B_tmr_output_struct);
     tmr_channel_value_set(TMR3, TMR_SELECT_CHANNEL_4, ChB.duty);  // pwm duty

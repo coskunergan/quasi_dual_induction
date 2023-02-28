@@ -240,11 +240,7 @@ void EXINT1_0_IRQHandler(void)
     }
     if(exint_flag_get(EXINT_LINE_1) != RESET) // INT PPG2 Pin G1.3
     {
-#ifndef FODA_G3_PLATFORM
         ChB.int_ppg_limit();
-#else
-        ChA.int_ppg_limit();
-#endif
         exint_flag_clear(EXINT_LINE_1);
     }
 }
@@ -255,11 +251,7 @@ void EXINT3_2_IRQHandler(void)
 {
     if(exint_flag_get(EXINT_LINE_3) != RESET) // INT PPG1 Pin G1.3
     {
-#ifndef FODA_G3_PLATFORM
         ChA.int_ppg_limit();
-#else
-        ChB.int_ppg_limit();
-#endif
         exint_flag_clear(EXINT_LINE_3);
     }
 }

@@ -49,7 +49,7 @@ uint16_t quasi_driver::convert_igbt_temp_to_power(uint16_t &t)
             //----- INT pwm fan pin -----
             if(t > 3500)
             {
-                fan_speed = ((3740 - t) << 7);
+                fan_speed = ((3740 - t) << 5);
             }
             else
             {
@@ -64,14 +64,14 @@ uint16_t quasi_driver::convert_igbt_temp_to_power(uint16_t &t)
             info.value |= fan;
         }
         //-----------------------
-        temp += 100;
+        temp += 300;
     }
     else if(t > 99)
     {
         info.bits.igbt_high_temp = true;
         ch_disable_count = IGBT_TEMP_DISABLE_PERIOD;
     }
-    if(t > 3950 || t < 100)
+    if(t > 4050 || t < 100)
     {
         info.bits.igbt_ntc_error = true;
         ch_disable_count = TEMP_SENSOR_CHECK_PERIOD;
@@ -95,7 +95,7 @@ uint16_t quasi_driver::convert_plate_temp_to_power(uint16_t &t)
         {
             temp = 3700;
         }
-        info.bits.plate_hot_warn = (t > 355) ? true : false; //~55°C
+        info.bits.plate_hot_warn = (t > 400) ? true : false; //~60°C
     }
     else
     {
