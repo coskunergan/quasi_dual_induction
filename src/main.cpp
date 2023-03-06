@@ -77,6 +77,19 @@ static void gpio_config(void)
     crm_periph_clock_enable(CRM_GPIOB_PERIPH_CLOCK, TRUE);
 
     gpio_default_para_init(&gpio_initstructure);
+    
+    gpio_initstructure.gpio_drive_strength = GPIO_DRIVE_STRENGTH_STRONGER;
+    gpio_initstructure.gpio_out_type  = GPIO_OUTPUT_PUSH_PULL;
+    gpio_initstructure.gpio_mode = GPIO_MODE_INPUT;
+    gpio_initstructure.gpio_pins = GPIO_PINS_15;
+    gpio_initstructure.gpio_pull = GPIO_PULL_NONE;
+    gpio_init(GPIOA, &gpio_initstructure);
+
+    while(!gpio_input_data_bit_read(GPIOA, GPIO_PINS_15))// debugger pin tutucusu!
+    {
+        wdt_counter_reload();
+    }
+    
     gpio_initstructure.gpio_mode = GPIO_MODE_ANALOG;
 #ifndef FODA_G3_PLATFORM       
     gpio_initstructure.gpio_pins = GPIO_PINS_0 | GPIO_PINS_1 | GPIO_PINS_2 | GPIO_PINS_3 | GPIO_PINS_4 | GPIO_PINS_5 | GPIO_PINS_6;
@@ -520,14 +533,13 @@ int main(void)
 
     system_clock_config();
 
+    gpio_config();
+
     /* init led2 and led3 */
     at32_led_init(LED2);
 #ifndef DEBUG_MODE_ON
     at32_led_init(LED3);
 #endif
-
-    gpio_config();
-
     exti_config();
 
     dma_config();
