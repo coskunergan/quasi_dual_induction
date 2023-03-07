@@ -12,6 +12,8 @@
 #include "at32f421_board.h"
 #include "pi_controller.h"
 
+#define DRIVER_VERSION 101
+
 #define PWM_PERIOD_MAX 6650 // ~18KHz
 #define PWM_PERIOD_MIN 2800 // ~40KHz
 #define PWM_OVERFLOW_LIMIT  0xFFFF
@@ -45,7 +47,7 @@
 #define OUT_OF_LIMIT_INPUT_VALUE_PERIOD 10000 // 10sn
 #define TEMP_SENSOR_CHECK_PERIOD 3000 // 3sn
 
-#define DUTY_AND_POWER_RANGE_LIMIT  1200
+#define DUTY_AND_POWER_RANGE_LIMIT  2000
 
 #define PI_CALC_PERIOD 10 // 10mSn
 
@@ -147,6 +149,7 @@ private:
     bool m_sensor_check_flag;
     bool system_lock;
     uint32_t m_energy_consuption;
+    uint32_t m_energy_consuption_sec;
     uint16_t m_igbt_temp;
     uint16_t m_plate_temp;
     uint16_t reduce_power;
@@ -162,6 +165,7 @@ private:
     uint16_t zero_cross_timer;
     uint16_t ntc_check_timer;
     uint16_t power_seperate_timer;
+    uint16_t power_consuption_timer;
     uint16_t power_seperate_compare;
     pi_controller pi_pwm{16, 256, SET_PWM_MIN, SET_PWM_MAX};
 };

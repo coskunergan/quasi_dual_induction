@@ -58,7 +58,7 @@ void modbus_task_function(void *pvParameters);
   */
 
 static uint16_t rom_check_crc = 0xAA55;
-static uint16_t sw_version = 100;
+static uint16_t sw_version = DRIVER_VERSION;
 
 volatile uint16_t adc1_ordinary_valuetab[8] = {0};
 

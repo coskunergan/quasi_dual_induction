@@ -197,6 +197,7 @@ void quasi_driver::tick_ms()
         {
             power_seperate_timer = 0;
             power_seperate_compare = (POWER_SEPERATE_PERIOD * 10) / (10000 / available_power);
+            power_seperate_compare += (1000 - available_power) / 30;// correnction factor
         }
         if(available_power < 100)
         {
@@ -252,13 +253,20 @@ void quasi_driver::tick_ms()
                 available_power = 0;
             }
             set_duty = (uint16_t)pi_pwm.update(available_power, output_power);
-            if((available_power == 0) ||
-                    ((set_duty > output_power) && ((set_duty - output_power) > DUTY_AND_POWER_RANGE_LIMIT)) ||
-                    (power_seperate_timer > 190 && output_power < 300) // güç 3sn sonra hala 300W dan düşük ise
-              )
+            if((available_power == 0) || ((set_duty > output_power) && ((set_duty - output_power) > DUTY_AND_POWER_RANGE_LIMIT)))
             {
                 ch_disable_count += STOP_DISABLE_PERIOD;
             }
+            if(++power_consuption_timer > 50)
+            {
+                power_consuption_timer = 0;
+                if(m_energy_consuption_sec < (100 * 50)) // kümülatif güç 1sn sonra hala 100W dan düşük ise kapat
+                {
+                    ch_disable_count += STOP_DISABLE_PERIOD;
+                }
+                m_energy_consuption_sec = 0;
+            }
+            m_energy_consuption_sec += output_power;
             m_energy_consuption += output_power;
         }
         else
@@ -377,6 +385,8 @@ void quasi_driver::stop()
     flags.value = 0;
     dedect_state = IDLE;
     reduce_power = 0;
+    power_consuption_timer = 0;
+    m_energy_consuption_sec = 0;
     pi_pwm.clear();
 }
 
