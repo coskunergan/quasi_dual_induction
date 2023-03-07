@@ -536,10 +536,10 @@ int main(void)
     gpio_config();
 
     /* init led2 and led3 */
-    at32_led_init(LED2);
-#ifndef DEBUG_MODE_ON
-    at32_led_init(LED3);
-#endif
+//     at32_led_init(LED2);
+// #ifndef DEBUG_MODE_ON
+//     at32_led_init(LED3);
+// #endif
     exti_config();
 
     dma_config();
