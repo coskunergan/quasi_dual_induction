@@ -12,7 +12,7 @@
 #include "at32f421_board.h"
 #include "pi_controller.h"
 
-#define DRIVER_VERSION 102
+#define DRIVER_VERSION 103
 
 #define PWM_PERIOD_MAX 6650 // ~18KHz
 #define PWM_PERIOD_MIN 2800 // ~40KHz
@@ -47,7 +47,7 @@
 #define OUT_OF_LIMIT_INPUT_VALUE_PERIOD 10000 // 10sn
 #define TEMP_SENSOR_CHECK_PERIOD 3000 // 3sn
 
-#define DUTY_AND_POWER_RANGE_LIMIT  2000
+#define DUTY_AND_POWER_RANGE_LIMIT  2300
 
 #define PI_CALC_PERIOD 10 // 10mSn
 

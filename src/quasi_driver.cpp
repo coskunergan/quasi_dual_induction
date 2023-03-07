@@ -196,8 +196,9 @@ void quasi_driver::tick_ms()
         if(++power_seperate_timer > POWER_SEPERATE_PERIOD)
         {
             power_seperate_timer = 0;
-            power_seperate_compare = (POWER_SEPERATE_PERIOD * 10) / (10000 / available_power);
+            power_seperate_compare = (POWER_SEPERATE_PERIOD * 10) / (10000 / available_power) + 25;
             power_seperate_compare += (1000 - available_power) / 30;// correnction factor
+            power_seperate_compare = (power_seperate_compare > 250) ? 250 : power_seperate_compare;
         }
         if(available_power < 100)
         {
@@ -209,7 +210,7 @@ void quasi_driver::tick_ms()
             {
                 dedect_period = (POWER_SEPERATE_PERIOD + 1) - power_seperate_timer;
             }
-            if(power_seperate_timer > power_seperate_compare)
+            if(power_seperate_timer >= power_seperate_compare)
             {
                 available_power = 0;
             }
@@ -239,6 +240,10 @@ void quasi_driver::tick_ms()
             {
                 flags.bits.ppg_limit_flag = false;
                 reduce_power += 10;
+                if(set_duty > output_power)
+                {
+                    reduce_power += (set_duty - output_power) / 50;
+                }
             }
             else if(reduce_power)
             {
