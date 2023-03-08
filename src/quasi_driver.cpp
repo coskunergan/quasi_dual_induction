@@ -20,7 +20,6 @@ quasi_driver::quasi_driver()
     zero_cross_timer = 0;
     m_igbt_temp = 0;
     m_sensor_check_flag = false;
-    power_seperate_timer = 0;
     ntc_check_timer = NTC_CHECK_PERIOD / 10;
     system_lock = false;
     rms_igbt_temp = 3900;
@@ -136,7 +135,7 @@ void quasi_driver::check_ntc_healt()
             }
             else
             {
-                if(m_energy_consuption > (1000UL * NTC_CHECK_PERIOD)) //1000W/30sn
+                if(m_energy_consuption_ntc_check > (1000UL * NTC_CHECK_PERIOD)) //1000W/30sn
                 {
                     if((rms_igbt_temp > m_igbt_temp - 10) && (rms_igbt_temp < m_igbt_temp + 10))
                     {
@@ -161,7 +160,7 @@ void quasi_driver::check_ntc_healt()
                     m_igbt_temp = 0;// test again
                 }
             }
-            m_energy_consuption = 0;
+            m_energy_consuption_ntc_check = 0;
         }
         else
         {
@@ -202,38 +201,37 @@ void quasi_driver::tick_ms()
         available_power = (temp_igbt < available_power) ? temp_igbt : available_power;
         uint16_t temp_plate = convert_plate_temp_to_power(rms_plate_temp);
         available_power = (temp_plate < available_power) ? temp_plate : available_power;
-        if(++power_seperate_timer > POWER_SEPERATE_PERIOD)
-        {
-            power_seperate_timer = 0;
-            power_seperate_compare = (POWER_SEPERATE_PERIOD * 10) / (10000 / available_power) + 25;
-            power_seperate_compare += (1000 - available_power) / 30;// correnction factor 1
-            power_seperate_compare += (available_power - 100) / 10;// correnction factor 2
-            power_seperate_compare = (power_seperate_compare > 250) ? 250 : power_seperate_compare;
-        }
         if(available_power < 100)
         {
             available_power = 0;
-        }
-        else if(available_power < 1000)
-        {
-            if(power_seperate_timer == power_seperate_compare)
-            {
-                dedect_period = (POWER_SEPERATE_PERIOD + 1) - power_seperate_timer;
-            }
-            if(power_seperate_timer >= power_seperate_compare)
-            {
-                available_power = 0;
-            }
-            else
-            {
-                available_power = 1500;
-            }
         }
         //------------------------
         check_ntc_healt();
         //------------------------
         if(flags.bits.burn_state == true)
         {
+            //-------------------------------
+            if(available_power < 1000)
+            {
+                ++power_seperate_timer;
+                if(m_energy_consuption_seperate >= (POWER_SEPERATE_PERIOD * available_power))
+                {
+                    available_power = 0;
+                    if(POWER_SEPERATE_PERIOD > power_seperate_timer)
+                    {
+                        dedect_period = POWER_SEPERATE_PERIOD - power_seperate_timer;
+                    }
+                    else
+                    {
+                        dedect_period = 1;
+                    }
+                }
+                else
+                {
+                    available_power = 1000;
+                }
+            }
+            //-------------------------------
             if((voltage < MIN_OPERATING_VOLTAGE) ||
                     (voltage > MAX_OPERATING_VOLTAGE) ||
                     (rms_frequency < MIN_OPERATING_FREQUENCY) ||
@@ -282,10 +280,11 @@ void quasi_driver::tick_ms()
                         ch_disable_count += STOP_DISABLE_PERIOD;
                     }
                     m_energy_consuption_sec = 0;
-                }    
+                }
             }
             m_energy_consuption_sec += output_power;
-            m_energy_consuption += output_power;
+            m_energy_consuption_ntc_check += output_power;
+            m_energy_consuption_seperate += output_power;
         }
         else
         {
@@ -368,9 +367,7 @@ void quasi_driver::tick_ms()
                     flags.bits.burn_state = true;
                     duty = PWM_START_DUTY;
                     period = captured_period;
-                    stable_count = PULSE_STABLE_COUNT;
-                    power_seperate_timer = 0;
-                    power_consuption_timer = 150; // ilk kontrol 3sn sonra başlar!
+                    stable_count = PULSE_STABLE_COUNT;                    
                 }
                 else
                 {
@@ -406,6 +403,9 @@ void quasi_driver::stop()
     reduce_power = 0;
     power_consuption_timer = 0;
     m_energy_consuption_sec = 0;
+    m_energy_consuption_seperate = 0;
+    power_seperate_timer = 0;
+    power_consuption_timer = 150; // ilk kontrol 3sn sonra başlar!
     pi_pwm.clear();
 }
 

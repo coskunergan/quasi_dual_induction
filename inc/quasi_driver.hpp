@@ -12,7 +12,7 @@
 #include "at32f421_board.h"
 #include "pi_controller.h"
 
-#define DRIVER_VERSION 105
+#define DRIVER_VERSION 106
 
 #define PWM_PERIOD_MAX 6650 // ~18KHz
 #define PWM_PERIOD_MIN 2800 // ~40KHz
@@ -24,7 +24,7 @@
 #define DUTY_RAMP_VALUE     20
 #define PULSE_STABLE_COUNT  128
 
-#define POWER_SEPERATE_PERIOD 250 //(Hz)5sn
+#define POWER_SEPERATE_PERIOD 150 //(Hz)3sn
 
 #define MIN_OPERATING_VOLTAGE 185  // AC
 #define MAX_OPERATING_VOLTAGE 255  // AC
@@ -47,7 +47,7 @@
 #define OUT_OF_LIMIT_INPUT_VALUE_PERIOD 10000 // 10sn
 #define TEMP_SENSOR_CHECK_PERIOD 3000 // 3sn
 
-#define DUTY_AND_POWER_RANGE_LIMIT  1800
+#define DUTY_AND_POWER_RANGE_LIMIT  1500
 
 #define PI_CALC_PERIOD 10 // 10mSn
 
@@ -149,8 +149,9 @@ private:
     void check_ntc_healt();
     bool m_sensor_check_flag;
     bool system_lock;
-    uint32_t m_energy_consuption;
+    uint32_t m_energy_consuption_ntc_check;
     uint32_t m_energy_consuption_sec;
+    uint32_t m_energy_consuption_seperate;
     uint16_t m_igbt_temp;
     uint16_t m_plate_temp;
     uint16_t reduce_power;
@@ -168,7 +169,6 @@ private:
     uint16_t ntc_check_timer;
     uint16_t power_seperate_timer;
     uint16_t power_consuption_timer;
-    uint16_t power_seperate_compare;
     uint16_t second_timer;
     pi_controller pi_pwm{16, 256, SET_PWM_MIN, SET_PWM_MAX};
 };
