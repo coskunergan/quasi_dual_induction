@@ -207,7 +207,7 @@ void quasi_driver::tick_ms()
             power_seperate_timer = 0;
             power_seperate_compare = (POWER_SEPERATE_PERIOD * 10) / (10000 / available_power) + 25;
             power_seperate_compare += (1000 - available_power) / 30;// correnction factor 1
-            power_seperate_compare += (available_power - 100) / 20;// correnction factor 2
+            power_seperate_compare += (available_power - 100) / 10;// correnction factor 2
             power_seperate_compare = (power_seperate_compare > 250) ? 250 : power_seperate_compare;
         }
         if(available_power < 100)
@@ -272,14 +272,17 @@ void quasi_driver::tick_ms()
             {
                 ch_disable_count += STOP_DISABLE_PERIOD;
             }
-            if(++power_consuption_timer > 50)
+            if(power_consuption_timer)
             {
-                power_consuption_timer = 0;
-                if(m_energy_consuption_sec < (100 * 50)) // kümülatif güç 1sn sonra hala 100W dan düşük ise kapat
+                if(--power_consuption_timer == 0)
                 {
-                    ch_disable_count += STOP_DISABLE_PERIOD;
-                }
-                m_energy_consuption_sec = 0;
+                    power_consuption_timer = 10;// 200ms (50Hz)
+                    if(m_energy_consuption_sec < (300 * 10)) // kümülatif güç 200ms sonra hala 300W dan düşük ise kapat!
+                    {
+                        ch_disable_count += STOP_DISABLE_PERIOD;
+                    }
+                    m_energy_consuption_sec = 0;
+                }    
             }
             m_energy_consuption_sec += output_power;
             m_energy_consuption += output_power;
@@ -367,6 +370,7 @@ void quasi_driver::tick_ms()
                     period = captured_period;
                     stable_count = PULSE_STABLE_COUNT;
                     power_seperate_timer = 0;
+                    power_consuption_timer = 150; // ilk kontrol 3sn sonra başlar!
                 }
                 else
                 {
