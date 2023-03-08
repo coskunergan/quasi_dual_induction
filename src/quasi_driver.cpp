@@ -212,24 +212,22 @@ void quasi_driver::tick_ms()
         {
             //-------------------------------
             if(available_power < 1000)
-            {
+            {                
                 ++power_seperate_timer;
                 if(m_energy_consuption_seperate >= (POWER_SEPERATE_PERIOD * available_power))
                 {
-                    available_power = 0;
                     if(POWER_SEPERATE_PERIOD > power_seperate_timer)
                     {
                         dedect_period = POWER_SEPERATE_PERIOD - power_seperate_timer;
+                        ch_disable_count += 50; // STOP!
                     }
-                    else
+                    else if((m_energy_consuption_seperate / power_seperate_timer) > available_power)
                     {
                         dedect_period = 1;
+                        ch_disable_count += 50; // STOP!
                     }
                 }
-                else
-                {
-                    available_power = 1000;
-                }
+                available_power = 1000;
             }
             //-------------------------------
             if((voltage < MIN_OPERATING_VOLTAGE) ||
@@ -367,7 +365,7 @@ void quasi_driver::tick_ms()
                     flags.bits.burn_state = true;
                     duty = PWM_START_DUTY;
                     period = captured_period;
-                    stable_count = PULSE_STABLE_COUNT;                    
+                    stable_count = PULSE_STABLE_COUNT;
                 }
                 else
                 {

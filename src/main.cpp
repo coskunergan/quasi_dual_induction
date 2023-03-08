@@ -718,7 +718,7 @@ void modbus_task_function(void *pvParameters)
         {
             set_clear_timer = 0;
         }
-        if(++set_clear_timer > 2000)
+        if(++set_clear_timer > 2500)
         {
             set_clear_timer = 0;
             ChA.set_power = 0;
