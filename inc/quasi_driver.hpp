@@ -12,7 +12,7 @@
 #include "at32f421_board.h"
 #include "pi_controller.h"
 
-#define DRIVER_VERSION 103
+#define DRIVER_VERSION 104
 
 #define PWM_PERIOD_MAX 6650 // ~18KHz
 #define PWM_PERIOD_MIN 2800 // ~40KHz
@@ -47,7 +47,7 @@
 #define OUT_OF_LIMIT_INPUT_VALUE_PERIOD 10000 // 10sn
 #define TEMP_SENSOR_CHECK_PERIOD 3000 // 3sn
 
-#define DUTY_AND_POWER_RANGE_LIMIT  2300
+#define DUTY_AND_POWER_RANGE_LIMIT  2000
 
 #define PI_CALC_PERIOD 10 // 10mSn
 
@@ -57,6 +57,7 @@
 #define VOLTAGE_RMS_SAMPLE_NUM      256
 #define IGBT_TEMP_RMS_SAMPLE_NUM    256
 #define PLATE_TEMP_RMS_SAMPLE_NUM   256
+#define FREQ_RMS_SAMPLE_NUM         64
 #define PERIOD_RMS_SAMPLE_NUM       512
 #define CONVERT_POWER(u,i)    ((u * i) / 2890) //ok
 #define CONVERT_VOLTAGE(u)    ((u * 10) / 134) //ok
@@ -129,11 +130,11 @@ public:
     uint16_t rms_igbt_temp;
     uint16_t rms_plate_temp;
     uint16_t rms_period;
+    uint16_t rms_frequency;
     uint16_t set_duty;
     uint16_t set_power;
     uint16_t available_power;
     uint16_t output_power;
-    uint16_t frequency;
     uint16_t voltage;
     uint16_t pulse_dedect_with;
     uint16_t fan_speed;
@@ -161,12 +162,14 @@ private:
     uint32_t rms_sum_voltage;
     uint32_t rms_sum_igbt_temp;
     uint32_t rms_sum_plate_temp;
+    uint32_t rms_sum_frequency;
     uint64_t rms_sum_period;
     uint16_t zero_cross_timer;
     uint16_t ntc_check_timer;
     uint16_t power_seperate_timer;
     uint16_t power_consuption_timer;
     uint16_t power_seperate_compare;
+    uint16_t second_timer;
     pi_controller pi_pwm{16, 256, SET_PWM_MIN, SET_PWM_MAX};
 };
 

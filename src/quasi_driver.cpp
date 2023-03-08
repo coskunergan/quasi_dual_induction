@@ -25,6 +25,8 @@ quasi_driver::quasi_driver()
     system_lock = false;
     rms_igbt_temp = 3900;
     rms_plate_temp = 200;
+    rms_frequency = 50;
+    rms_sum_frequency = 50 * 50 * FREQ_RMS_SAMPLE_NUM;
     fan_speed = 0;
     stop();
 }
@@ -173,6 +175,13 @@ void quasi_driver::check_ntc_healt()
 void quasi_driver::tick_ms()
 {
     //------------------------------------
+    if(++second_timer > 1000)
+    {
+        second_timer = 0;
+        rms_frequency = (rms_frequency == 0) ? 1 : rms_frequency;
+        rms_frequency = (rms_frequency + ((rms_sum_frequency / FREQ_RMS_SAMPLE_NUM) / rms_frequency)) / 2;
+    }
+    //------------------------------------
     zero_cross_timer++;
     if(flags.bits.zero_cross == true)// per. 20mSn
     {
@@ -197,7 +206,8 @@ void quasi_driver::tick_ms()
         {
             power_seperate_timer = 0;
             power_seperate_compare = (POWER_SEPERATE_PERIOD * 10) / (10000 / available_power) + 25;
-            power_seperate_compare += (1000 - available_power) / 30;// correnction factor
+            power_seperate_compare += (1000 - available_power) / 30;// correnction factor 1
+            power_seperate_compare += (available_power - 100) / 20;// correnction factor 2
             power_seperate_compare = (power_seperate_compare > 250) ? 250 : power_seperate_compare;
         }
         if(available_power < 100)
@@ -226,8 +236,8 @@ void quasi_driver::tick_ms()
         {
             if((voltage < MIN_OPERATING_VOLTAGE) ||
                     (voltage > MAX_OPERATING_VOLTAGE) ||
-                    (frequency < MIN_OPERATING_FREQUENCY) ||
-                    (frequency > MAX_OPERATING_FREQUENCY))
+                    (rms_frequency < MIN_OPERATING_FREQUENCY) ||
+                    (rms_frequency > MAX_OPERATING_FREQUENCY))
             {
                 ch_disable_count += OUT_OF_LIMIT_INPUT_VALUE_PERIOD;
             }
@@ -313,11 +323,11 @@ void quasi_driver::tick_ms()
             }
             else if(dedect_period == 1)
             {
-                if((voltage < (MIN_OPERATING_VOLTAGE + GAP_OPERATING_VOLTAGE)) || (frequency < (MIN_OPERATING_FREQUENCY + 1)))
+                if((voltage < (MIN_OPERATING_VOLTAGE + GAP_OPERATING_VOLTAGE)) || (rms_frequency < (MIN_OPERATING_FREQUENCY + 1)))
                 {
                     info.bits.low_volt_frk_error = true;
                 }
-                else if((voltage > (MAX_OPERATING_VOLTAGE - GAP_OPERATING_VOLTAGE)) || (frequency > (MAX_OPERATING_FREQUENCY - 1)))
+                else if((voltage > (MAX_OPERATING_VOLTAGE - GAP_OPERATING_VOLTAGE)) || (rms_frequency > (MAX_OPERATING_FREQUENCY - 1)))
                 {
                     info.bits.high_volt_frk_error = true;
                 }
@@ -415,7 +425,9 @@ void quasi_driver::zero_cross()
 {
     if(zero_cross_timer > 12 && zero_cross_timer < 28)
     {
-        frequency = 1000 / zero_cross_timer;
+        rms_sum_frequency -= rms_sum_frequency / FREQ_RMS_SAMPLE_NUM;
+        uint16_t frequency = 1000 / zero_cross_timer;
+        rms_sum_frequency += frequency * frequency;
         zero_cross_timer = 0;
         flags.bits.zero_cross = true;
     }
