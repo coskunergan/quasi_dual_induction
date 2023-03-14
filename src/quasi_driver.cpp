@@ -65,7 +65,7 @@ uint16_t quasi_driver::convert_igbt_temp_to_power(uint16_t &t)
             info.value |= fan;
         }
         //-----------------------
-        temp += 300;
+        temp += 100;
     }
     else if(t > 99)
     {
