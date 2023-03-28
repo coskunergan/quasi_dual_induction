@@ -65,7 +65,7 @@ uint16_t quasi_driver::convert_igbt_temp_to_power(uint16_t &t)
             info.value |= fan;
         }
         //-----------------------
-        temp += 100;
+        temp += 1200;
     }
     else if(t > 99)
     {
@@ -211,8 +211,8 @@ void quasi_driver::tick_ms()
         if(flags.bits.burn_state == true)
         {
             //-------------------------------
-            if(available_power < 1000)
-            {                
+            if(available_power < 1200)
+            {
                 ++power_seperate_timer;
                 if(m_energy_consuption_seperate >= (POWER_SEPERATE_PERIOD * available_power))
                 {
@@ -227,7 +227,7 @@ void quasi_driver::tick_ms()
                         ch_disable_count += 50; // STOP!
                     }
                 }
-                available_power = 1000;
+                available_power = 1200;
             }
             //-------------------------------
             if((voltage < MIN_OPERATING_VOLTAGE) ||
