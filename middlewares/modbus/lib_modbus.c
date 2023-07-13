@@ -250,11 +250,11 @@ void Modbus_Init(void)
             {
                 if(ext_board)
                 {
-                    adr = 3;
+                    adr = 2;
                 }
                 else
                 {
-                    adr = 2;
+                    adr = 3;
                 }
             }
         }
