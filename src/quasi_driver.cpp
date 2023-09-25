@@ -50,7 +50,7 @@ uint16_t quasi_driver::convert_igbt_temp_to_power(uint16_t &t)
             //----- INT pwm fan pin -----
             if(t > 3500)
             {
-                fan_speed = ((3740 - t) << 5);
+                fan_speed = ((3740 - t) << 5) + 800;
             }
             else
             {
@@ -135,16 +135,16 @@ void quasi_driver::check_ntc_healt()
             }
             else
             {
-                if(m_energy_consuption_ntc_check > (1000UL * NTC_CHECK_PERIOD)) //1000W/30sn
+                if(m_energy_consuption_ntc_check > (1200UL * NTC_CHECK_PERIOD)) //1200W/45sn
                 {
-                    if((rms_igbt_temp > m_igbt_temp - 10) && (rms_igbt_temp < m_igbt_temp + 10))
+                    if((rms_igbt_temp > m_igbt_temp - 5) && (rms_igbt_temp < m_igbt_temp + 5))
                     {
                         info.bits.igbt_ntc_error = true;
                         system_lock = true;
                     }
                     else
                     {
-                        if((rms_plate_temp < m_plate_temp + 10) && (rms_plate_temp > m_plate_temp - 10))
+                        if((rms_plate_temp < m_plate_temp + 5) && (rms_plate_temp > m_plate_temp - 5))
                         {
                             info.bits.plate_ntc_error = true;
                             system_lock = true;

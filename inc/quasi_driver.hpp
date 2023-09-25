@@ -12,7 +12,7 @@
 #include "at32f421_board.h"
 #include "pi_controller.h"
 
-#define DRIVER_VERSION 110
+#define DRIVER_VERSION 111
 
 #define PWM_PERIOD_MAX 6650 // ~18KHz
 #define PWM_PERIOD_MIN 2800 // ~40KHz
@@ -33,7 +33,7 @@
 #define MIN_OPERATING_FREQUENCY 45  // Hz
 #define MAX_OPERATING_FREQUENCY 65  // Hz
 
-#define SET_PWM_MAX 3000 //~1500W
+#define SET_PWM_MAX 2600 //~1500W
 #define SET_PWM_MIN (PWM_START_DUTY + DUTY_RAMP_VALUE)
 
 #define PULSE_DEDECT_LONG_PERIOD 250 // x20mSn -> 5sn
@@ -47,11 +47,11 @@
 #define TEMP_SENSOR_CHECK_PERIOD 3000 // 3sn
 // #define SMOOT_DUTY_RAMP_LIMIT   1250 // ~1000W
 
-#define DUTY_AND_POWER_RANGE_LIMIT  1500
+#define DUTY_AND_POWER_RANGE_LIMIT  1600
 
 #define PI_CALC_PERIOD 10 // 10mSn
 
-#define NTC_CHECK_PERIOD  1500 // 30sn (50hz)
+#define NTC_CHECK_PERIOD  2250 // 45sn (50hz)
 
 #define CURRENT_RMS_SAMPLE_NUM      256
 #define VOLTAGE_RMS_SAMPLE_NUM      256
@@ -59,7 +59,7 @@
 #define PLATE_TEMP_RMS_SAMPLE_NUM   256
 #define FREQ_RMS_SAMPLE_NUM         64
 #define PERIOD_RMS_SAMPLE_NUM       512
-#define CONVERT_POWER(u,i)    ((u * i) / 2890) //ok
+#define CONVERT_POWER(u,i)    ((u * i) / 2190) //ok
 #define CONVERT_VOLTAGE(u)    ((u * 10) / 134) //ok
 
 typedef enum

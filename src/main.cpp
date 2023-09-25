@@ -489,7 +489,41 @@ static void tmr_config(void)
 
 static void Update_Fan_Speed(void)
 {
-    tmr_channel_value_set(TMR17, TMR_SELECT_CHANNEL_1, (ChA.fan_speed > ChB.fan_speed) ? ChA.fan_speed : ChB.fan_speed);
+    static bool first_start = false;
+    static uint8_t first_start_cnt = 0;
+    uint16_t speed = (ChA.fan_speed > ChB.fan_speed) ? ChA.fan_speed : ChB.fan_speed;
+
+    if(speed > 0)
+    {
+        if(first_start == false)
+        {
+            first_start = true;
+            first_start_cnt = 40; // ~10sn
+        }
+    }
+    else
+    {
+        if((first_start == true) && (first_start_cnt == 0))
+        {
+            first_start = false;
+        }
+    }
+    if(first_start_cnt)
+    {
+        first_start_cnt--;
+        if(first_start_cnt > 38)
+        {
+            speed = 15000;
+        }
+        else
+        {
+            if(speed == 0)
+            {
+                speed = 800; // sürdür
+            }
+        }
+    }
+    tmr_channel_value_set(TMR17, TMR_SELECT_CHANNEL_1, speed);
 }
 
 /*************************************/
