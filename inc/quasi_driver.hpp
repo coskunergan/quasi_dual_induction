@@ -12,7 +12,7 @@
 #include "at32f421_board.h"
 #include "pi_controller.h"
 
-#define DRIVER_VERSION 111
+#define DRIVER_VERSION 112
 
 #define PWM_PERIOD_MAX 6650 // ~18KHz
 #define PWM_PERIOD_MIN 2800 // ~40KHz
@@ -33,7 +33,7 @@
 #define MIN_OPERATING_FREQUENCY 45  // Hz
 #define MAX_OPERATING_FREQUENCY 65  // Hz
 
-#define SET_PWM_MAX 2600 //~1500W
+#define SET_PWM_MAX 3000 //~2600W
 #define SET_PWM_MIN (PWM_START_DUTY + DUTY_RAMP_VALUE)
 
 #define PULSE_DEDECT_LONG_PERIOD 250 // x20mSn -> 5sn

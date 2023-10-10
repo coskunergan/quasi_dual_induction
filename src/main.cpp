@@ -744,6 +744,7 @@ void modbus_task_function(void *pvParameters)
 #ifndef DEBUG_MODE_ON
     printf("MODBUS Task Start.\r\n");
 #endif
+    vTaskDelay(2000);
     while(1)
     {
         vTaskDelay(1);
