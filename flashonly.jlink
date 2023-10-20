@@ -1,9 +1,13 @@
 device AT32F421K8T7
 r
-#erase
+power on
+sleep 20
+h
 loadfile Output\Project.hex
 r
 st
 hwinfo
+power off
 g
 q
+
