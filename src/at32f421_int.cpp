@@ -232,10 +232,10 @@ void EXINT1_0_IRQHandler(void)
 {
     if(exint_flag_get(EXINT_LINE_0) != RESET) // Surge Pin ~250V
     {
-        ChA.surge_burst();
-        tmr_sub_mode_select(TMR1, TMR_SUB_MODE_DIABLE); // TRG OFF
-        ChB.surge_burst();
-        tmr_sub_mode_select(TMR3, TMR_SUB_MODE_DIABLE); // TRG OFF
+        //ChA.surge_burst();
+        //tmr_sub_mode_select(TMR1, TMR_SUB_MODE_DIABLE); // TRG OFF
+        //ChB.surge_burst();
+        //tmr_sub_mode_select(TMR3, TMR_SUB_MODE_DIABLE); // TRG OFF
         exint_flag_clear(EXINT_LINE_0);
     }
     if(exint_flag_get(EXINT_LINE_1) != RESET) // INT PPG2 Pin G1.3
