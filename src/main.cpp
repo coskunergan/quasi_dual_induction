@@ -519,7 +519,7 @@ static void Update_Fan_Speed(void)
         {
             if(speed == 0)
             {
-                speed = 800; // sürdür
+                speed = 1000; // sürdür
             }
         }
     }
