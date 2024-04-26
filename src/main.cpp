@@ -498,7 +498,7 @@ static void Update_Fan_Speed(void)
         if(first_start == false)
         {
             first_start = true;
-            first_start_cnt = 40; // ~10sn
+            first_start_cnt = 4; // ~1sn
         }
     }
     else
@@ -511,17 +511,14 @@ static void Update_Fan_Speed(void)
     if(first_start_cnt)
     {
         first_start_cnt--;
-        if(first_start_cnt > 38)
+        if(first_start_cnt > 1)
         {
             speed = 15000;
         }
-        else
-        {
-            if(speed == 0)
-            {
-                speed = 1000; // sürdür
-            }
-        }
+    }
+    if(speed > 0 && speed < 800)
+    {
+        speed = 800; // sürdür
     }
     tmr_channel_value_set(TMR17, TMR_SELECT_CHANNEL_1, speed);
 }
