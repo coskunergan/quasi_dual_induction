@@ -12,7 +12,7 @@
 #include "at32f421_board.h"
 #include "pi_controller.h"
 
-#define DRIVER_VERSION 114
+#define DRIVER_VERSION 115
 
 #define PWM_PERIOD_MAX 6650 // ~18KHz
 #define PWM_PERIOD_MIN 2800 // ~40KHz

@@ -116,10 +116,22 @@ static void gpio_config(void)
     gpio_initstructure.gpio_pull = GPIO_PULL_UP;
     gpio_init(GPIOA, &gpio_initstructure);
 
+    for(volatile uint32_t t = 0; t < 10000; t++) //~60msec
+    {
+        __NOP();
+    }
     if(!gpio_input_data_bit_read(GPIOA, GPIO_PINS_11))
     {
+        for(volatile uint32_t t = 0; t < 5000; t++) //~30msec
+        {
+            __NOP();
+        }
         if(!gpio_input_data_bit_read(GPIOA, GPIO_PINS_11))
         {
+            for(volatile uint32_t t = 0; t < 5000; t++) //~30msec
+            {
+                __NOP();
+            }
             if(!gpio_input_data_bit_read(GPIOA, GPIO_PINS_11))
             {
                 ext_board = true;
