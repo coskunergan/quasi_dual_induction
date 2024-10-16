@@ -528,10 +528,8 @@ static void Update_Fan_Speed(void)
             speed = 15000;
         }
     }
-    if(speed > 0 && speed < 800)
-    {
-        speed = 800; // sürdür
-    }
+
+    speed = (speed > 0 && speed < 800) ? 800 : speed; // sürdür
     tmr_channel_value_set(TMR17, TMR_SELECT_CHANNEL_1, speed);
 }
 
