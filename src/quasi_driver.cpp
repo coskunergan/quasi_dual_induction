@@ -56,7 +56,7 @@ uint16_t quasi_driver::convert_igbt_temp_to_power(uint16_t &t)
             }
             info.value |= fan;
         }
-        else if((3750 > t) || (set_power > 1))
+        else if((3780 > t) || (set_power > 1))
         {
             fan_speed = 800;
         }
