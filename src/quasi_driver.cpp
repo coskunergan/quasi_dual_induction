@@ -35,7 +35,6 @@ quasi_driver::quasi_driver()
 uint16_t quasi_driver::convert_igbt_temp_to_power(uint16_t &t)
 {
     uint32_t temp = 0;
-    uint8_t fan;
     info.bits.igbt_high_temp = false;
     if(t > 2360) //~100°C
     {
@@ -43,20 +42,14 @@ uint16_t quasi_driver::convert_igbt_temp_to_power(uint16_t &t)
         temp *= temp;
         temp /= 800;
         //---- fan speed calc.---
-        info.value &= 0xFFF0;        
+        info.value &= 0xFFF0;
         if(3740 > t)// 3740 dan aşağıda fan çalışır!
         {
             //----- INT pwm fan pin -----
-            if(t > 3500)
-            {
-                fan_speed = ((3740 - t) << 5) + 800;
-            }
-            else
-            {
-                fan_speed = 30000;
-            }
+            uint32_t calc = ((uint32_t)(3740 - t) << 6) + 800;
+            fan_speed = (calc > 30000) ? 30000 : calc;
             //---------------------------
-            fan = (3740 - t) >> 4; // /16
+            uint8_t fan = (3740 - t) >> 4; // /16
             if(fan > 15)
             {
                 fan = 15;
@@ -65,11 +58,11 @@ uint16_t quasi_driver::convert_igbt_temp_to_power(uint16_t &t)
         }
         else if((3750 > t) || (set_power > 1))
         {
-            fan_speed = 800;    
+            fan_speed = 800;
         }
         else
         {
-            fan_speed =  0;                
+            fan_speed =  0;
         }
         //-----------------------
         temp += 1200;
@@ -347,6 +340,25 @@ void quasi_driver::tick_ms()
                 }
             }
             --dedect_period;
+        }
+        else
+        {
+            dedect_period = PULSE_DEDECT_LONG_PERIOD;
+            flags.bits.pan_state = false;
+            info.value &= 0xF0FF;
+            if((voltage < (MIN_OPERATING_VOLTAGE + GAP_OPERATING_VOLTAGE)) || (rms_frequency < (MIN_OPERATING_FREQUENCY + 1)))
+            {
+                info.bits.low_volt_frk_error = true;
+            }
+            else if((voltage > (MAX_OPERATING_VOLTAGE - GAP_OPERATING_VOLTAGE)) || (rms_frequency > (MAX_OPERATING_FREQUENCY - 1)))
+            {
+                info.bits.high_volt_frk_error = true;
+            }
+            else
+            {
+                info.bits.low_volt_frk_error = false;
+                info.bits.high_volt_frk_error = false;
+            }
         }
         flags.bits.zero_cross = false;
     }
