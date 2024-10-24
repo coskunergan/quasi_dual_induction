@@ -45,15 +45,15 @@ uint16_t quasi_driver::convert_igbt_temp_to_power(uint16_t &t)
         info.value &= 0xFFF0;
         if(fan_speed == 0)
         {
-            if((3750 > t) || (set_power > 1))
+            if((3720 > t) || (set_power > 1))
             {
                 fan_speed = 800;
             }
         }
-        else if(3740 > t) // 3740 dan aşağıda fan çalışır!
+        else if(3700 > t) // 3740 dan aşağıda fan çalışır!
         {
             //----- INT pwm fan pin -----
-            uint32_t calc = ((uint32_t)(3740 - t) << 6) + 800;
+            uint32_t calc = ((uint32_t)(3700 - t) << 6) + 800;
             fan_speed = (calc > 30000) ? 30000 : calc;
             //---------------------------
             uint8_t fan = (3740 - t) >> 4; // /16
@@ -63,7 +63,7 @@ uint16_t quasi_driver::convert_igbt_temp_to_power(uint16_t &t)
             }
             info.value |= fan;
         }
-        else if((3760 > t) || (set_power > 1))
+        else if((3800 > t) || (set_power > 1))
         {
             fan_speed = 800;
         }
