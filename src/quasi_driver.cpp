@@ -331,19 +331,23 @@ void quasi_driver::tick_ms()
             }
             else if(dedect_period == 1)
             {
-                if((voltage < (MIN_OPERATING_VOLTAGE + GAP_OPERATING_VOLTAGE)) || (rms_frequency < (MIN_OPERATING_FREQUENCY + 1)))
+                if((voltage < MIN_OPERATING_VOLTAGE) || (rms_frequency < (MIN_OPERATING_FREQUENCY + 1)))
                 {
                     info.bits.low_volt_frk_error = true;
                 }
-                else if((voltage > (MAX_OPERATING_VOLTAGE - GAP_OPERATING_VOLTAGE)) || (rms_frequency > (MAX_OPERATING_FREQUENCY - 1)))
+                else if((voltage > MAX_OPERATING_VOLTAGE) || (rms_frequency > (MAX_OPERATING_FREQUENCY - 1)))
                 {
                     info.bits.high_volt_frk_error = true;
                 }
                 else
                 {
-                    info.bits.low_volt_frk_error = false;
-                    info.bits.high_volt_frk_error = false;
-                    dedect_state = START;
+                    if((voltage > (MIN_OPERATING_VOLTAGE + GAP_OPERATING_VOLTAGE)) &&
+                            (voltage < (MAX_OPERATING_VOLTAGE - GAP_OPERATING_VOLTAGE)))
+                    {
+                        info.bits.low_volt_frk_error = false;
+                        info.bits.high_volt_frk_error = false;
+                        dedect_state = START;
+                    }
                 }
             }
             --dedect_period;
@@ -353,18 +357,24 @@ void quasi_driver::tick_ms()
             dedect_period = PULSE_DEDECT_LONG_PERIOD;
             flags.bits.pan_state = false;
             info.value &= 0xF0FF;
-            if((voltage < (MIN_OPERATING_VOLTAGE + GAP_OPERATING_VOLTAGE)) || (rms_frequency < (MIN_OPERATING_FREQUENCY + 1)))
+            if((voltage < MIN_OPERATING_VOLTAGE) || (rms_frequency < (MIN_OPERATING_FREQUENCY + 1)))
             {
                 info.bits.low_volt_frk_error = true;
             }
-            else if((voltage > (MAX_OPERATING_VOLTAGE - GAP_OPERATING_VOLTAGE)) || (rms_frequency > (MAX_OPERATING_FREQUENCY - 1)))
+            else if((voltage > MAX_OPERATING_VOLTAGE) || (rms_frequency > (MAX_OPERATING_FREQUENCY - 1)))
             {
                 info.bits.high_volt_frk_error = true;
             }
             else
             {
-                info.bits.low_volt_frk_error = false;
-                info.bits.high_volt_frk_error = false;
+                if(voltage > (MIN_OPERATING_VOLTAGE + GAP_OPERATING_VOLTAGE))
+                {
+                    info.bits.low_volt_frk_error = false;
+                }
+                if(voltage < (MAX_OPERATING_VOLTAGE - GAP_OPERATING_VOLTAGE))
+                {
+                    info.bits.high_volt_frk_error = false;
+                }
             }
         }
         flags.bits.zero_cross = false;
