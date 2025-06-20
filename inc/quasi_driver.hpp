@@ -12,7 +12,7 @@
 #include "at32f421_board.h"
 #include "pi_controller.h"
 
-#define DRIVER_VERSION 123
+#define DRIVER_VERSION 124
 
 #define PWM_PERIOD_MAX 6650 // ~18KHz
 #define PWM_PERIOD_MIN 2800 // ~40KHz
@@ -26,9 +26,9 @@
 #define POWER_SEPERATE_PERIOD 400 //(Hz)8sn
 
 #define MIN_OPERATING_VOLTAGE 185  // AC
-#define MAX_OPERATING_VOLTAGE 255  // AC
+#define MAX_OPERATING_VOLTAGE 260  // AC
 
-#define GAP_OPERATING_VOLTAGE 10  // AC
+#define GAP_OPERATING_VOLTAGE 5  // AC
 
 #define MIN_OPERATING_FREQUENCY 45  // Hz
 #define MAX_OPERATING_FREQUENCY 65  // Hz
