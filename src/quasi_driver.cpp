@@ -31,7 +31,20 @@ quasi_driver::quasi_driver()
 }
 
 /*************************************/
+uint16_t quasi_driver::convert_low_voltage_to_power(uint16_t &v)
+{
+    if(v >= 225)
+    {
+        return 3000;
+    }
+    else if(v <= 185)
+    {
+        return 1200;
+    }
+    return ((v - 186) * 37) + 1200;
+}
 
+/*************************************/
 uint16_t quasi_driver::convert_igbt_temp_to_power(uint16_t &t)
 {
     uint32_t temp = 0;
@@ -205,6 +218,8 @@ void quasi_driver::tick_ms()
         output_power = CONVERT_POWER(rms_voltage, rms_current);
         voltage = CONVERT_VOLTAGE(rms_voltage);
         available_power = set_power;
+        uint16_t temp_power = convert_low_voltage_to_power(voltage);
+        available_power = (temp_power < available_power) ? temp_power : available_power;
         uint16_t temp_igbt = convert_igbt_temp_to_power(rms_igbt_temp);
         available_power = (temp_igbt < available_power) ? temp_igbt : available_power;
         uint16_t temp_plate = convert_plate_temp_to_power(rms_plate_temp);

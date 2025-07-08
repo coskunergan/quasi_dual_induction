@@ -12,7 +12,7 @@
 #include "at32f421_board.h"
 #include "pi_controller.h"
 
-#define DRIVER_VERSION 124
+#define DRIVER_VERSION 125
 
 #define PWM_PERIOD_MAX 6650 // ~18KHz
 #define PWM_PERIOD_MIN 2800 // ~40KHz
@@ -144,6 +144,7 @@ public:
     System_Flags_t flags;
 private:
     void stop();
+    uint16_t convert_low_voltage_to_power(uint16_t &);
     uint16_t convert_igbt_temp_to_power(uint16_t &);
     uint16_t convert_plate_temp_to_power(uint16_t &);
     void check_ntc_healt();
